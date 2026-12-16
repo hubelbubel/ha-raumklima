@@ -26,6 +26,16 @@ async def async_get_config_entry_diagnostics(
             {"title": s.title, **async_redact_data(dict(s.data), SCHWAERZEN)}
             for s in entry.subentries.values()
         ],
+        "sensors": {
+            entity_id: {
+                "state": state.state,
+                "last_changed": state.last_changed.isoformat(),
+                "last_reported": state.last_reported.isoformat(),
+            }
+            if (state := hass.states.get(entity_id))
+            else None
+            for entity_id in coordinator.sensoren()
+        },
         "panel": coordinator.panel(),
         "memory": coordinator.speicherbar(),
     }

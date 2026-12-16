@@ -114,6 +114,8 @@ small { color: var(--ink-2); font-size: 13px; font-weight: 400; letter-spacing: 
 .room .vals span { white-space: nowrap; }
 .room p { margin: 0; color: var(--ink-2); font-size: 14px; }
 .room p:empty { display: none; }
+.age, .room .age { margin: 8px 0 0; color: var(--ink-2); font-size: 13px; }
+.room .age { margin: 0; }
 .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 8px; border-radius: 99px; font-size: 13px; font-weight: 500; white-space: nowrap;
   background: color-mix(in srgb, var(--tone) 16%, transparent); color: var(--ink); }
 .pill .ico { color: color-mix(in srgb, var(--tone) 80%, var(--ink)); }
@@ -334,11 +336,16 @@ class RaumklimaPanel extends Base {
       <div class="track" role="img" aria-label="${num(r.wall, n0)} Prozent, Schimmelgrenze ${wallMold} Prozent"><i style="width:${Math.min(100, r.wall ?? 0)}%"></i><u style="left:${wallMold}%"></u></div></div>`;
   }
 
+  /** Hinweis, wenn der Sensor länger nichts gemeldet hat. */
+  _age(r) {
+    return r.valueFrom ? `<p class="age">Letzter Wert: ${tDay.format(r.valueFrom)}, ${tTime.format(r.valueFrom)} Uhr</p>` : "";
+  }
+
   _card(r) {
     return `<button class="room" data-do="room" data-arg="${esc(r.id)}">
       <span class="top">${esc(r.name)}${pill(r.level)}</span>
       <span class="vals"><span><b>${num(r.t)}</b> °C</span><span><b>${num(r.rh, n0)}</b> %</span><span><b>${num(r.ah)}</b> g/m³</span></span>
-      ${this._meter(r)}${r.level === "gut" ? "" : `<p>${esc(r.advice)}</p>`}</button>`;
+      ${this._meter(r)}${r.level === "gut" ? "" : `<p>${esc(r.advice)}</p>`}${this._age(r)}</button>`;
   }
 
   _heat(rooms) {
@@ -359,7 +366,7 @@ class RaumklimaPanel extends Base {
     const strip = full || mold ? `<section><h2>Schimmel: ${full >= 5 ? "Bedingungen erreicht" : `${full} von 5 kritischen Tagen in Folge`}</h2><div class="days" aria-hidden="true">${bars}</div><p class="reason" style="font-size:14px">Ein Tag zählt, wenn die Ecke 12 Stunden über 80 % liegt. ${today >= 0.5 && today < 12 ? "Schraffiert ist heute. " : ""}Ein Tag darunter setzt die Zählung zurück.</p></section>` : "";
     const seg = RANGES.map(([h, t]) => `<button data-do="range" data-arg="${h}" aria-pressed="${h === this._hours}">${t}</button>`).join("");
     return `${pill(r.level)}
-      <h2 class="headline" style="margin-top:12px">${esc(r.headline)}</h2><p class="reason">${esc(r.why)}</p>
+      <h2 class="headline" style="margin-top:12px">${esc(r.headline)}</h2><p class="reason">${esc(r.why)}</p>${this._age(r)}
       <dl class="facts">
         <div><dt>Temperatur</dt><dd>${num(r.t)} °C</dd></div><div><dt>Feuchte</dt><dd>${num(r.rh, n0)} %</dd></div>
         <div><dt>Wasser in der Luft</dt><dd>${num(r.ah)} <small>g/m³</small></dd></div>

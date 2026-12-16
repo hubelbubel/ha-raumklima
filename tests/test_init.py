@@ -104,16 +104,43 @@ async def test_testmeldung(hass: HomeAssistant, loaded: MockConfigEntry, gesende
     assert gesendet[0].data["title"] == "Testmeldung"
 
 
-async def test_sensor_faellt_aus(hass: HomeAssistant, loaded: MockConfigEntry, freezer: Any) -> None:
-    await weiter(hass, freezer, 1, bad=("unavailable", "unavailable"))
-    assert hass.states.get("sensor.raumklima_bad_status").state == "keine_daten"
-    assert hass.states.get("sensor.raumklima_bad_absolute_feuchte").state == STATE_UNAVAILABLE
+async def test_letzter_wert_gilt_weiter(hass: HomeAssistant, loaded: MockConfigEntry, freezer: Any) -> None:
+    """Nicht verfügbar, lange still, neu geladen: Der letzte Wert zählt, mit Zeitangabe."""
     await weiter(hass, freezer, 1)
-    assert hass.states.get("sensor.raumklima_bad_status").state == "lueften"
-    freezer.tick(timedelta(hours=13))  # meldet sich nicht mehr
+    for _ in range(14):
+        freezer.tick(timedelta(hours=1))
+        await weiter(hass, freezer, 1, bad=("unavailable", "unavailable"))
+    bad, flur = loaded.runtime_data.panel()["rooms"]
+    assert (bad["level"], bad["t"], bad["rh"]) == ("lueften", 22, 65)
+    assert bad["valueFrom"] == pytest.approx((dt_util.utcnow() - timedelta(hours=14)).timestamp() * 1000, abs=2e6)
+    assert flur["valueFrom"] is None
+    assert await hass.config_entries.async_reload(loaded.entry_id)
+    await hass.async_block_till_done()
+    bad = loaded.runtime_data.panel()["rooms"][0]
+    assert bad["t"] == 22
+    assert bad["valueFrom"]
+    await weiter(hass, freezer, 1)
+    assert loaded.runtime_data.panel()["rooms"][0]["valueFrom"] is None
+
+
+async def test_raumsensor_schweigt_mit_zahlenwert(hass: HomeAssistant, loaded: MockConfigEntry, freezer: Any) -> None:
+    freezer.tick(timedelta(hours=30))
+    stelle(hass, "aussen", 3, 85)
     async_fire_time_changed(hass)
     await hass.async_block_till_done()
+    bad = loaded.runtime_data.panel()["rooms"][0]
+    assert bad["level"] == "lueften"
+    assert bad["valueFrom"]
+
+
+async def test_aussensensor_faellt_aus(hass: HomeAssistant, loaded: MockConfigEntry, freezer: Any) -> None:
+    await weiter(hass, freezer, 1, aussen=("unavailable", "unavailable"))
+    assert hass.states.get("sensor.raumklima_bad_status").state == "lueften"
+    freezer.tick(timedelta(hours=13))
+    await weiter(hass, freezer, 1, aussen=("unavailable", "unavailable"))
     assert hass.states.get("sensor.raumklima_bad_status").state == "keine_daten"
+    assert hass.states.get("sensor.raumklima_bad_absolute_feuchte").state == STATE_UNAVAILABLE
+    assert "Außensensor" in loaded.runtime_data.panel()["rooms"][0]["why"]
 
 
 async def test_kritische_zeit_und_neustart(hass: HomeAssistant, loaded: MockConfigEntry, freezer: Any) -> None:
@@ -149,6 +176,13 @@ async def test_vorgeschichte_aus_statistik(
     await hass.async_block_till_done()
     assert hass.states.get("sensor.raumklima_bad_status").state == "schimmelgefahr"
     assert hass.states.get("binary_sensor.raumklima_bad_schimmelgefahr").state == "on"
+    stelle(hass, "bad", "unavailable", "unavailable")
+    loaded_store = entry.runtime_data.store
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await loaded_store.async_remove()  # kein Gedächtnis: Der Wert kommt aus der Statistik
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.runtime_data.panel()["rooms"][0]["t"] == 17
 
     ws = await hass_ws_client(hass)
     for stunden in (24, 168, 720):
@@ -188,3 +222,4 @@ async def test_diagnose(hass: HomeAssistant, loaded: MockConfigEntry, hass_clien
     result = await get_diagnostics_for_config_entry(hass, hass_client, loaded)
     assert result["options"]["empfaenger"] == "**REDACTED**"
     assert result["panel"]["rooms"][0]["name"] == "Bad"
+    assert result["sensors"]["sensor.bad_t"]["state"] == "22"

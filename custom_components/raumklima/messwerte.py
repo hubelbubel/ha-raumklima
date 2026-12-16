@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 import math
 from typing import Literal
@@ -13,8 +14,6 @@ from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT, UnitOfTemperature
 from homeassistant.core import HomeAssistant, State
 from homeassistant.util import dt as dt_util
 from homeassistant.util.unit_conversion import TemperatureConverter
-
-from .const import VERALTET
 
 type Reihe = dict[float, float]
 type Schritt = Literal["5minute", "hour"]
@@ -38,12 +37,45 @@ def messwert(state: State | None, *, temperatur: bool) -> float | None:
     return wert if 0 < wert <= 100 else None
 
 
-def aktuell(hass: HomeAssistant, entity_id: str, *, temperatur: bool) -> float | None:
-    """Wie `messwert`, aber ohne Werte, die zu lange nicht bestätigt wurden."""
-    state = hass.states.get(entity_id)
-    if state is None or dt_util.utcnow() - state.last_reported > VERALTET:
-        return None
-    return messwert(state, temperatur=temperatur)
+@dataclass(frozen=True)
+class Wert:
+    """Ein Messwert und wann der Sensor ihn zuletzt gemeldet hat (Sekunden seit 1970)."""
+
+    wert: float
+    zeit: float
+
+
+class LetzteWerte:
+    """Merkt sich je Sensor den letzten brauchbaren Wert.
+
+    Viele Batteriesensoren melden nur Änderungen oder gelten zwischendurch als nicht verfügbar.
+    """
+
+    def __init__(self) -> None:
+        self._werte: dict[str, Wert] = {}
+
+    def laden(self, gemerkt: Mapping[str, Sequence[float]]) -> None:
+        self._werte = {k: Wert(float(v[0]), float(v[1])) for k, v in gemerkt.items()}
+
+    def speicherbar(self) -> dict[str, list[float]]:
+        return {k: [w.wert, w.zeit] for k, w in self._werte.items()}
+
+    def merken(self, entity_id: str, reihe: Reihe) -> None:
+        """Übernimmt das Ende einer Messreihe, wenn noch nichts gemerkt ist.
+
+        Die Statistik schreibt alte Werte fort, ihre Zeit ist deshalb ungenauer als die gemerkte.
+        """
+        if reihe and entity_id not in self._werte:
+            zeit = max(reihe)
+            self._werte[entity_id] = Wert(reihe[zeit], zeit)
+
+    def lesen(self, hass: HomeAssistant, entity_id: str, *, temperatur: bool) -> Wert | None:
+        """Der jetzige Wert, sonst der letzte bekannte."""
+        state = hass.states.get(entity_id)
+        wert = messwert(state, temperatur=temperatur)
+        if state is not None and wert is not None:
+            self._werte[entity_id] = Wert(wert, state.last_reported.timestamp())
+        return self._werte.get(entity_id)
 
 
 async def async_reihen(

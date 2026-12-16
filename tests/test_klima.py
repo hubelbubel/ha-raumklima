@@ -106,11 +106,11 @@ def test_wand_folgt_verzoegert() -> None:
     assert traege(10, 0, 12) == pytest.approx(3.68, abs=0.01)
 
 
-def test_verlauf_laesst_luecken_aus_und_korrigiert() -> None:
+def test_verlauf_haelt_letzten_wert_und_korrigiert() -> None:
     zeiten = {0.0: 5.0, 300.0: 5.0, 600.0: 5.0}
     punkte = verlauf({0.0: 20, 600.0: 20}, {0.0: 50, 600.0: 99}, zeiten, dict.fromkeys(zeiten, 80.0), faktor=0.8, korrektur=3)
-    assert [p.zeit for p in punkte] == [0, 600]
-    assert [p.innen_rf for p in punkte] == [53, 100]
+    assert [p.zeit for p in punkte] == [0, 300, 600]
+    assert [p.innen_rf for p in punkte] == [53, 53, 100]
 
 
 def test_lueftung_erkennen() -> None:

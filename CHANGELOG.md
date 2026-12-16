@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.1.0b2 – 16.12.2026
+
+- Meldet ein Raumsensor länger nichts Neues oder gilt er als nicht verfügbar, rechnet Raumklima mit seinem letzten Wert weiter, statt „Keine aktuellen Werte“ zu zeigen.
+- Ist der letzte Wert älter als 12 Stunden, steht im Dashboard, von wann er ist.
+- Fehlen Werte, steht dabei, ob es am Raum- oder am Außensensor liegt.
+- Die Diagnose enthält den Zustand der verwendeten Sensoren.
+
 ## 0.1.0b1 – 16.12.2026
 
 Erste Beta zum Ausprobieren.

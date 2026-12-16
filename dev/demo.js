@@ -66,7 +66,7 @@ function state(r) {
     gut: ["Hier ist alles gut.", "Kein Lüften nötig."],
   }[level];
   return { id: r.id, name: r.name, t: q.t_in, rh: q.rh, ah: q.ah, wall: q.wall, tWall: q.tWall, level, days, streak,
-    headline: text[0], advice: text[1], why: text[2] || text[1], minutes: LEVEL_AIR.includes(level) ? 5 : 0, lastAiring: airings.at(-1)?.t0 ?? null };
+    headline: text[0], advice: text[1], why: text[2] || text[1], minutes: LEVEL_AIR.includes(level) ? 5 : 0, lastAiring: airings.at(-1)?.t0 ?? null, valueFrom: r.id === "buero" ? NOW - 20 * 36e5 : null };
 }
 const LEVEL_AIR = ["lueften", "feucht", "schimmel_droht", "schimmelgefahr"];
 const rooms = ROOMS.map(state);

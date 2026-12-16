@@ -38,6 +38,7 @@ from .const import (
     SCAN_INTERVAL,
     STANDARD,
     SUBENTRY_RAUM,
+    VERALTET,
     WARTEN,
 )
 from .klima import (
@@ -60,7 +61,7 @@ from .klima import (
     wandtemperatur,
 )
 from .klima.texte import begruendung, empfehlung, meldung, schlagzeile
-from .messwerte import Schritt, aktuell, async_reihen, vor
+from .messwerte import LetzteWerte, Schritt, async_reihen, vor
 
 _LOGGER = logging.getLogger(__name__)
 LOG_LAENGE = 50
@@ -83,6 +84,7 @@ class Raum:
     stunden: dict[date, float] = field(default_factory=dict)
     lueftungen: list[float] = field(default_factory=list)
     letzte: list[Punkt] = field(default_factory=list)  # Punkte der letzten 20 Minuten
+    wert_von: float | None = None  # von wann die verwendeten Werte sind
     seit: datetime | None = None  # seit wann etwas zu tun ist
     gemeldet: dict[str, float] = field(default_factory=dict)  # Stufe → Zeit der letzten Meldung
 
@@ -136,6 +138,7 @@ class RaumklimaCoordinator(DataUpdateCoordinator[dict[str, Lage]]):
             trockener=float(self.optionen[CONF_GRENZE_TROCKENER]),
         )
         self.aussen = Aussen()
+        self.letzte_werte = LetzteWerte()
         self.raeume: dict[str, Raum] = {
             s.subentry_id: Raum.aus(s)
             for s in entry.subentries.values()
@@ -153,6 +156,7 @@ class RaumklimaCoordinator(DataUpdateCoordinator[dict[str, Lage]]):
         gemerkt = await self.store.async_load() or {}
         self.log = list(gemerkt.get("log", []))
         self.aussen.traege = gemerkt.get("aussen_traege")
+        self.letzte_werte.laden(gemerkt.get("letzte_werte", {}))
         for raum in self.raeume.values():
             alt = gemerkt.get("raeume", {}).get(raum.id, {})
             raum.gemeldet = dict(alt.get("gemeldet", {}))
@@ -175,6 +179,8 @@ class RaumklimaCoordinator(DataUpdateCoordinator[dict[str, Lage]]):
             reihen = await async_reihen(
                 self.hass, *self._quellen(*self.raeume.values()), vor(tage), schritt
             )
+            for entity_id, reihe in reihen.items():
+                self.letzte_werte.merken(entity_id, reihe)
             aussen_t = reihen[self.config_entry.data[CONF_AUSSEN_T]]
             if schritt == "hour" and aussen_t:
                 wand, vorher = None, 0.0
@@ -208,6 +214,11 @@ class RaumklimaCoordinator(DataUpdateCoordinator[dict[str, Lage]]):
             [d[CONF_AUSSEN_RF], *(r.feuchte for r in raeume)],
         )
 
+    def sensoren(self) -> list[str]:
+        """Alle verwendeten Sensoren."""
+        temperaturen, feuchten = self._quellen(*self.raeume.values())
+        return [*temperaturen, *feuchten]
+
     def _verlauf(self, raum: Raum, reihen: Mapping[str, dict[float, float]]) -> list[Punkt]:
         d = self.config_entry.data
         return verlauf(
@@ -224,6 +235,7 @@ class RaumklimaCoordinator(DataUpdateCoordinator[dict[str, Lage]]):
         return {
             "aussen_traege": self.aussen.traege,
             "log": self.log,
+            "letzte_werte": self.letzte_werte.speicherbar(),
             "raeume": {
                 r.id: {
                     "kennung": r.kennung,
@@ -244,8 +256,8 @@ class RaumklimaCoordinator(DataUpdateCoordinator[dict[str, Lage]]):
         self._zuletzt = jetzt
         stunden = max(0.0, schritt.total_seconds() / 3600)
         d = self.config_entry.data
-        self.aussen.temperatur = aktuell(self.hass, d[CONF_AUSSEN_T], temperatur=True)
-        self.aussen.feuchte = aktuell(self.hass, d[CONF_AUSSEN_RF], temperatur=False)
+        self.aussen.temperatur = self._aussenwert(d[CONF_AUSSEN_T], jetzt, temperatur=True)
+        self.aussen.feuchte = self._aussenwert(d[CONF_AUSSEN_RF], jetzt, temperatur=False)
         if self.aussen.temperatur is not None:
             self.aussen.traege = traege(self.aussen.traege, self.aussen.temperatur, stunden)
         for raum in self.raeume.values():
@@ -254,20 +266,27 @@ class RaumklimaCoordinator(DataUpdateCoordinator[dict[str, Lage]]):
         self.store.async_delay_save(self.speicherbar, 300)
         return {r.id: r.lage for r in self.raeume.values()}
 
+    def _aussenwert(self, entity_id: str, jetzt: datetime, *, temperatur: bool) -> float | None:
+        wert = self.letzte_werte.lesen(self.hass, entity_id, temperatur=temperatur)
+        if wert is None or jetzt.timestamp() - wert.zeit > VERALTET.total_seconds():
+            return None
+        return wert.wert
+
     def _punkt(self, raum: Raum, jetzt: datetime) -> Punkt | None:
-        t = aktuell(self.hass, raum.temperatur, temperatur=True)
-        rf = aktuell(self.hass, raum.feuchte, temperatur=False)
+        t = self.letzte_werte.lesen(self.hass, raum.temperatur, temperatur=True)
+        rf = self.letzte_werte.lesen(self.hass, raum.feuchte, temperatur=False)
+        raum.wert_von = min(t.zeit, rf.zeit) if t and rf else None
         a = self.aussen
         if t is None or rf is None or a.temperatur is None or a.feuchte is None:
             return None
         assert a.traege is not None
         return Punkt(
             zeit=jetzt.timestamp(),
-            innen_t=t,
-            innen_rf=korrigiert(rf, raum.korrektur),
+            innen_t=t.wert,
+            innen_rf=korrigiert(rf.wert, raum.korrektur),
             aussen_t=a.temperatur,
             aussen_rf=a.feuchte,
-            wand_t=wandtemperatur(t, a.traege, raum.faktor),
+            wand_t=wandtemperatur(t.wert, a.traege, raum.faktor),
         )
 
     def _bewerten(self, raum: Raum, jetzt: datetime, stunden: float) -> None:
@@ -288,6 +307,7 @@ class RaumklimaCoordinator(DataUpdateCoordinator[dict[str, Lage]]):
         alt = jetzt.timestamp() - AUFHEBEN_TAGE * 86400
         raum.lueftungen = [z for z in raum.lueftungen if z >= alt]
         raum.lage = bewerten(punkt, raum.stunden, heute, self.grenzen, raum.lage.stufe)
+        raum.lage.aussen_fehlt = self.aussen.absolut is None
         if RANG[raum.lage.stufe] < HANDELN:
             raum.seit = None
         elif raum.seit is None:
@@ -403,6 +423,9 @@ class RaumklimaCoordinator(DataUpdateCoordinator[dict[str, Lage]]):
     @staticmethod
     def _panel_raum(raum: Raum, tage: list[date]) -> dict[str, Any]:
         lage, p = raum.lage, raum.lage.punkt
+        alt = raum.wert_von is not None and (
+            dt_util.utcnow().timestamp() - raum.wert_von > VERALTET.total_seconds()
+        )
         return {
             "id": raum.id,
             "name": raum.name,
@@ -412,6 +435,8 @@ class RaumklimaCoordinator(DataUpdateCoordinator[dict[str, Lage]]):
             "ah": p and p.innen_g,
             "wall": p and p.ecke,
             "tWall": p and p.wand_t,
+            # Nur wenn der Sensor länger schweigt
+            "valueFrom": raum.wert_von * 1000 if alt and raum.wert_von else None,
             "minutes": lage.minuten,
             "headline": schlagzeile(lage),
             "advice": empfehlung(lage),

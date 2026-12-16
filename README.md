@@ -100,7 +100,8 @@ actions:
 
 - Die Werte an der Ecke sind geschätzt. Hinter Schränken und an Wärmebrücken kann es kälter sein. Schimmel selbst erkennt die Integration nicht.
 - „Zuletzt gelüftet“ ist aus dem Abfall der Feuchte geschätzt. Träge Sensoren übersehen kurze Lüftungen.
-- Meldet sich ein Sensor 12 Stunden nicht, zeigt der Raum „Keine Daten“.
+- Meldet ein Raumsensor nichts Neues oder ist er nicht verfügbar, gilt sein letzter Wert weiter. Nach 12 Stunden steht dabei, von wann er ist. Ist ein Sensor wirklich ausgefallen, rechnet der Raum also mit alten Werten.
+- Fehlen dem Außensensor 12 Stunden lang Werte, gibt es keine Empfehlungen.
 - Panel und Meldungen gibt es nur auf Deutsch.
 
 ## Fehlersuche
@@ -113,4 +114,4 @@ actions:
 
 ## Stand
 
-Version 0.1.0b1. Bewertet wird jede Minute.
+Version 0.1.0b2. Bewertet wird jede Minute.

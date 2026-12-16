@@ -34,7 +34,9 @@ def begruendung(lage: Lage) -> str:
     """Warum, ohne die Empfehlung zu wiederholen."""
     p = lage.punkt
     if p is None:
-        return "Der Sensor liefert keine aktuellen Werte."
+        if lage.aussen_fehlt:
+            return "Vom Außensensor fehlen aktuelle Werte."
+        return "Dieser Raumsensor hat noch keinen Wert geliefert."
     trockener = f"Draußen ist es {zahl(p.innen_g - p.aussen_g)} g/m³ trockener."
     match lage.stufe:
         case Stufe.SCHIMMELGEFAHR:
