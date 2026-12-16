@@ -1,0 +1,195 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Outdoor sensor",
+        "description": "Afterwards, add your rooms one by one.",
+        "data": {
+          "aussen_temperatur": "Outdoor temperature",
+          "aussen_feuchte": "Outdoor humidity"
+        },
+        "data_description": {
+          "aussen_temperatur": "Ideally a sensor in the shade.",
+          "aussen_feuchte": "From the same device as the temperature."
+        }
+      },
+      "reconfigure": {
+        "title": "Change outdoor sensor",
+        "data": {
+          "aussen_temperatur": "Outdoor temperature",
+          "aussen_feuchte": "Outdoor humidity"
+        },
+        "data_description": {
+          "aussen_temperatur": "Ideally a sensor in the shade.",
+          "aussen_feuchte": "From the same device as the temperature."
+        }
+      }
+    },
+    "error": {
+      "kein_wert": "This sensor currently has no value."
+    },
+    "abort": {
+      "reconfigure_successful": "The outdoor sensor was changed.",
+      "single_instance_allowed": "Raumklima is already set up. Add new rooms there."
+    }
+  },
+  "config_subentries": {
+    "raum": {
+      "entry_type": "Room",
+      "initiate_flow": {
+        "user": "Add room",
+        "reconfigure": "Change room"
+      },
+      "step": {
+        "user": {
+          "title": "Add room",
+          "data": {
+            "name": "Room name",
+            "temperatur": "Temperature",
+            "feuchte": "Humidity",
+            "daemmung": "Outside wall",
+            "korrektur": "Humidity correction",
+            "empfaenger": "Send notifications to"
+          },
+          "data_description": {
+            "name": "Used in the dashboard and in notifications.",
+            "temperatur": "Sensor in this room.",
+            "feuchte": "From the same device as the temperature.",
+            "daemmung": "Determines how cold the coldest corner is assumed to be. If walls differ, choose the worst one.",
+            "korrektur": "Only needed if the sensor is known to be off. If it reads 3 % too high, enter -3.",
+            "empfaenger": "Only if this room should notify someone else than configured."
+          }
+        },
+        "reconfigure": {
+          "title": "Change room",
+          "data": {
+            "name": "Room name",
+            "temperatur": "Temperature",
+            "feuchte": "Humidity",
+            "daemmung": "Outside wall",
+            "korrektur": "Humidity correction",
+            "empfaenger": "Send notifications to"
+          },
+          "data_description": {
+            "name": "Used in the dashboard and in notifications.",
+            "temperatur": "Sensor in this room.",
+            "feuchte": "From the same device as the temperature.",
+            "daemmung": "Determines how cold the coldest corner is assumed to be. If walls differ, choose the worst one.",
+            "korrektur": "Only needed if the sensor is known to be off. If it reads 3 % too high, enter -3.",
+            "empfaenger": "Only if this room should notify someone else than configured."
+          }
+        }
+      },
+      "error": {
+        "kein_wert": "This sensor currently has no value.",
+        "name_vergeben": "This room already exists."
+      },
+      "abort": {
+        "reconfigure_successful": "The room was changed."
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Notifications and limits",
+        "data": {
+          "empfaenger": "Send notifications to",
+          "personen": "Only notify when home",
+          "ruhe_ab": "Quiet hours from",
+          "ruhe_bis": "Quiet hours until",
+          "abstand": "Time between notifications",
+          "grenze_ecke": "Ventilate from corner humidity",
+          "grenze_raum": "Ventilate from room humidity",
+          "grenze_trockener": "Outdoor air at least drier by"
+        },
+        "data_description": {
+          "empfaenger": "Phones with the Home Assistant app or other notification services.",
+          "personen": "At least one of these people must be home. Empty: always notify.",
+          "ruhe_ab": "Notifications wait until quiet hours end.",
+          "ruhe_bis": "Same time as “from”: no quiet hours.",
+          "abstand": "The same room is not reported again for this long, unless it becomes more urgent.",
+          "grenze_ecke": "Estimated humidity at the coldest spot. Mold can grow from 80 %.",
+          "grenze_raum": "Measured relative humidity in the room.",
+          "grenze_trockener": "Below this difference, ventilating has little effect."
+        }
+      }
+    }
+  },
+  "selector": {
+    "daemmung": {
+      "options": {
+        "ungedaemmt": "Not insulated or unsure",
+        "gedaemmt": "Insulated later",
+        "neubau": "Built after about 2010"
+      }
+    }
+  },
+  "device": {
+    "zentrale": {
+      "name": "Raumklima"
+    },
+    "raum": {
+      "name": "Raumklima {name}"
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "lueften": {
+        "name": "Ventilate"
+      },
+      "schimmel": {
+        "name": "Mold risk"
+      }
+    },
+    "button": {
+      "testmeldung": {
+        "name": "Send test notification"
+      }
+    },
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "keine_daten": "No data",
+          "gut": "All good",
+          "trocken": "Too dry",
+          "zulassen": "Keep windows closed",
+          "lueften": "Ventilate",
+          "feucht": "Too humid",
+          "schimmel_droht": "Mold imminent",
+          "schimmelgefahr": "Mold risk"
+        }
+      },
+      "absolute_feuchte": {
+        "name": "Absolute humidity"
+      },
+      "feuchte_ecke": {
+        "name": "Coldest corner humidity"
+      },
+      "temperatur_ecke": {
+        "name": "Coldest corner temperature"
+      },
+      "lueftungsdauer": {
+        "name": "Recommended ventilation time"
+      },
+      "kritische_stunden": {
+        "name": "Critical hours today"
+      },
+      "kritische_tage": {
+        "name": "Critical days in a row"
+      },
+      "aussen_absolut": {
+        "name": "Outdoor absolute humidity"
+      }
+    }
+  },
+  "exceptions": {
+    "kein_empfaenger": {
+      "message": "No recipient is configured."
+    },
+    "nicht_zugestellt": {
+      "message": "At least one recipient could not be reached."
+    }
+  }
+}

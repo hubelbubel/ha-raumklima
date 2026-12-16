@@ -1,0 +1,195 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Außensensor",
+        "description": "Danach fügst du deine Räume einzeln hinzu.",
+        "data": {
+          "aussen_temperatur": "Temperatur draußen",
+          "aussen_feuchte": "Luftfeuchtigkeit draußen"
+        },
+        "data_description": {
+          "aussen_temperatur": "Am besten ein Sensor im Schatten.",
+          "aussen_feuchte": "Vom selben Gerät wie die Temperatur."
+        }
+      },
+      "reconfigure": {
+        "title": "Außensensor ändern",
+        "data": {
+          "aussen_temperatur": "Temperatur draußen",
+          "aussen_feuchte": "Luftfeuchtigkeit draußen"
+        },
+        "data_description": {
+          "aussen_temperatur": "Am besten ein Sensor im Schatten.",
+          "aussen_feuchte": "Vom selben Gerät wie die Temperatur."
+        }
+      }
+    },
+    "error": {
+      "kein_wert": "Dieser Sensor liefert gerade keinen Wert."
+    },
+    "abort": {
+      "reconfigure_successful": "Der Außensensor wurde geändert.",
+      "single_instance_allowed": "Raumklima ist schon eingerichtet. Neue Räume fügst du dort hinzu."
+    }
+  },
+  "config_subentries": {
+    "raum": {
+      "entry_type": "Raum",
+      "initiate_flow": {
+        "user": "Raum hinzufügen",
+        "reconfigure": "Raum ändern"
+      },
+      "step": {
+        "user": {
+          "title": "Raum hinzufügen",
+          "data": {
+            "name": "Name des Raums",
+            "temperatur": "Temperatur",
+            "feuchte": "Luftfeuchtigkeit",
+            "daemmung": "Außenwand",
+            "korrektur": "Korrektur der Feuchte",
+            "empfaenger": "Meldungen an"
+          },
+          "data_description": {
+            "name": "So heißt der Raum im Dashboard und in Meldungen.",
+            "temperatur": "Sensor in diesem Raum.",
+            "feuchte": "Vom selben Gerät wie die Temperatur.",
+            "daemmung": "Entscheidet, wie kalt die kälteste Ecke geschätzt wird. Hat der Raum verschiedene Wände, zählt die schlechteste.",
+            "korrektur": "Nur nötig, wenn der Sensor bekanntermaßen falsch misst. Zeigt er 3 % zu viel, hier -3 eintragen.",
+            "empfaenger": "Nur ausfüllen, wenn dieser Raum an andere melden soll als eingestellt."
+          }
+        },
+        "reconfigure": {
+          "title": "Raum ändern",
+          "data": {
+            "name": "Name des Raums",
+            "temperatur": "Temperatur",
+            "feuchte": "Luftfeuchtigkeit",
+            "daemmung": "Außenwand",
+            "korrektur": "Korrektur der Feuchte",
+            "empfaenger": "Meldungen an"
+          },
+          "data_description": {
+            "name": "So heißt der Raum im Dashboard und in Meldungen.",
+            "temperatur": "Sensor in diesem Raum.",
+            "feuchte": "Vom selben Gerät wie die Temperatur.",
+            "daemmung": "Entscheidet, wie kalt die kälteste Ecke geschätzt wird. Hat der Raum verschiedene Wände, zählt die schlechteste.",
+            "korrektur": "Nur nötig, wenn der Sensor bekanntermaßen falsch misst. Zeigt er 3 % zu viel, hier -3 eintragen.",
+            "empfaenger": "Nur ausfüllen, wenn dieser Raum an andere melden soll als eingestellt."
+          }
+        }
+      },
+      "error": {
+        "kein_wert": "Dieser Sensor liefert gerade keinen Wert.",
+        "name_vergeben": "Diesen Raum gibt es schon."
+      },
+      "abort": {
+        "reconfigure_successful": "Der Raum wurde geändert."
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Meldungen und Grenzwerte",
+        "data": {
+          "empfaenger": "Meldungen an",
+          "personen": "Nur melden, wenn zu Hause",
+          "ruhe_ab": "Ruhezeit ab",
+          "ruhe_bis": "Ruhezeit bis",
+          "abstand": "Abstand zwischen Meldungen",
+          "grenze_ecke": "Lüften ab Feuchte in der Ecke",
+          "grenze_raum": "Lüften ab Raumfeuchte",
+          "grenze_trockener": "Draußen mindestens trockener"
+        },
+        "data_description": {
+          "empfaenger": "Handys mit der Home-Assistant-App oder andere Benachrichtigungsdienste.",
+          "personen": "Mindestens eine dieser Personen muss da sein. Leer: immer melden.",
+          "ruhe_ab": "Meldungen warten bis zum Ende der Ruhezeit.",
+          "ruhe_bis": "Gleiche Uhrzeit wie „ab“: keine Ruhezeit.",
+          "abstand": "So lange wird derselbe Raum nicht erneut gemeldet. Wird es dringender, kommt die Meldung trotzdem.",
+          "grenze_ecke": "Geschätzte Feuchte an der kältesten Stelle. Schimmel kann ab 80 % wachsen.",
+          "grenze_raum": "Gemessene relative Feuchte im Raum.",
+          "grenze_trockener": "Ist der Unterschied kleiner, bringt Lüften zu wenig."
+        }
+      }
+    }
+  },
+  "selector": {
+    "daemmung": {
+      "options": {
+        "ungedaemmt": "Nicht gedämmt oder unsicher",
+        "gedaemmt": "Nachträglich gedämmt",
+        "neubau": "Neubau ab etwa 2010"
+      }
+    }
+  },
+  "device": {
+    "zentrale": {
+      "name": "Raumklima"
+    },
+    "raum": {
+      "name": "Raumklima {name}"
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "lueften": {
+        "name": "Lüften"
+      },
+      "schimmel": {
+        "name": "Schimmelgefahr"
+      }
+    },
+    "button": {
+      "testmeldung": {
+        "name": "Testmeldung senden"
+      }
+    },
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "keine_daten": "Keine Daten",
+          "gut": "Alles gut",
+          "trocken": "Zu trocken",
+          "zulassen": "Fenster zulassen",
+          "lueften": "Lüften",
+          "feucht": "Zu feucht",
+          "schimmel_droht": "Schimmel droht",
+          "schimmelgefahr": "Schimmelgefahr"
+        }
+      },
+      "absolute_feuchte": {
+        "name": "Absolute Feuchte"
+      },
+      "feuchte_ecke": {
+        "name": "Feuchte kälteste Ecke"
+      },
+      "temperatur_ecke": {
+        "name": "Temperatur kälteste Ecke"
+      },
+      "lueftungsdauer": {
+        "name": "Empfohlene Lüftungsdauer"
+      },
+      "kritische_stunden": {
+        "name": "Kritische Stunden heute"
+      },
+      "kritische_tage": {
+        "name": "Kritische Tage in Folge"
+      },
+      "aussen_absolut": {
+        "name": "Absolute Feuchte draußen"
+      }
+    }
+  },
+  "exceptions": {
+    "kein_empfaenger": {
+      "message": "Es ist kein Empfänger eingestellt."
+    },
+    "nicht_zugestellt": {
+      "message": "Mindestens ein Empfänger war nicht erreichbar."
+    }
+  }
+}

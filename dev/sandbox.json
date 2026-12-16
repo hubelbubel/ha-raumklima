@@ -1,0 +1,114 @@
+{
+  "domain": "raumklima",
+  "configuration": "recorder:\n  commit_interval: 1\ntemplate:\n  - sensor:\n      - name: \"aussen t\"\n        unique_id: aussen_t\n        state: \"{{ 4.6 }}\"\n        unit_of_measurement: \"°C\"\n        device_class: temperature\n        state_class: measurement\n      - name: \"aussen rf\"\n        unique_id: aussen_rf\n        state: \"{{ 86 }}\"\n        unit_of_measurement: \"%\"\n        device_class: humidity\n        state_class: measurement\n      - name: \"schlafzimmer t\"\n        unique_id: schlafzimmer_t\n        state: \"{{ 17.6 }}\"\n        unit_of_measurement: \"°C\"\n        device_class: temperature\n        state_class: measurement\n      - name: \"schlafzimmer rf\"\n        unique_id: schlafzimmer_rf\n        state: \"{{ 73 }}\"\n        unit_of_measurement: \"%\"\n        device_class: humidity\n        state_class: measurement\n      - name: \"bad t\"\n        unique_id: bad_t\n        state: \"{{ 22.4 }}\"\n        unit_of_measurement: \"°C\"\n        device_class: temperature\n        state_class: measurement\n      - name: \"bad rf\"\n        unique_id: bad_rf\n        state: \"{{ 63 }}\"\n        unit_of_measurement: \"%\"\n        device_class: humidity\n        state_class: measurement\n      - name: \"wohnzimmer t\"\n        unique_id: wohnzimmer_t\n        state: \"{{ 21.3 }}\"\n        unit_of_measurement: \"°C\"\n        device_class: temperature\n        state_class: measurement\n      - name: \"wohnzimmer rf\"\n        unique_id: wohnzimmer_rf\n        state: \"{{ 46 }}\"\n        unit_of_measurement: \"%\"\n        device_class: humidity\n        state_class: measurement\n      - name: \"buero t\"\n        unique_id: buero_t\n        state: \"{{ 20.9 }}\"\n        unit_of_measurement: \"°C\"\n        device_class: temperature\n        state_class: measurement\n      - name: \"buero rf\"\n        unique_id: buero_rf\n        state: \"{{ 44 }}\"\n        unit_of_measurement: \"%\"\n        device_class: humidity\n        state_class: measurement\n",
+  "before": [
+    "dev/sandbox_daten.py"
+  ],
+  "flow": [
+    {
+      "aussen_temperatur": "sensor.aussen_t",
+      "aussen_feuchte": "sensor.aussen_rf"
+    }
+  ],
+  "subentries": [
+    {
+      "type": "raum",
+      "data": {
+        "name": "Schlafzimmer",
+        "temperatur": "sensor.schlafzimmer_t",
+        "feuchte": "sensor.schlafzimmer_rf",
+        "daemmung": "ungedaemmt",
+        "korrektur": 0
+      }
+    },
+    {
+      "type": "raum",
+      "data": {
+        "name": "Bad",
+        "temperatur": "sensor.bad_t",
+        "feuchte": "sensor.bad_rf",
+        "daemmung": "gedaemmt",
+        "korrektur": 0
+      }
+    },
+    {
+      "type": "raum",
+      "data": {
+        "name": "Wohnzimmer",
+        "temperatur": "sensor.wohnzimmer_t",
+        "feuchte": "sensor.wohnzimmer_rf",
+        "daemmung": "gedaemmt",
+        "korrektur": 0
+      }
+    },
+    {
+      "type": "raum",
+      "data": {
+        "name": "Büro",
+        "temperatur": "sensor.buero_t",
+        "feuchte": "sensor.buero_rf",
+        "daemmung": "ungedaemmt",
+        "korrektur": 0
+      }
+    }
+  ],
+  "settle_s": 8,
+  "shots": [
+    {
+      "name": "ha-handy-panel",
+      "path": "/raumklima",
+      "size": [
+        390,
+        844
+      ]
+    },
+    {
+      "name": "ha-handy-raum",
+      "path": "/raumklima",
+      "size": [
+        390,
+        844
+      ],
+      "click": [
+        ".room",
+        "text=30 Tage"
+      ]
+    },
+    {
+      "name": "ha-tablet-panel",
+      "path": "/raumklima",
+      "size": [
+        820,
+        1180
+      ],
+      "dark": true
+    },
+    {
+      "name": "ha-handy-integration",
+      "path": "/config/integrations/integration/raumklima",
+      "size": [
+        390,
+        844
+      ]
+    },
+    {
+      "name": "ha-tablet-integration",
+      "path": "/config/integrations/integration/raumklima",
+      "size": [
+        820,
+        1180
+      ]
+    },
+    {
+      "name": "ha-handy-raum-hinzufuegen",
+      "path": "/config/integrations/integration/raumklima",
+      "size": [
+        390,
+        844
+      ],
+      "click": [
+        "text=Raum hinzufügen"
+      ]
+    }
+  ]
+}

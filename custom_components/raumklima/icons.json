@@ -1,0 +1,31 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "lueften": {
+        "default": "mdi:window-closed-variant",
+        "state": {
+          "on": "mdi:window-open-variant"
+        }
+      }
+    },
+    "button": {
+      "testmeldung": {
+        "default": "mdi:message-check-outline"
+      }
+    },
+    "sensor": {
+      "status": {
+        "default": "mdi:home-thermometer-outline"
+      },
+      "lueftungsdauer": {
+        "default": "mdi:timer-outline"
+      },
+      "kritische_stunden": {
+        "default": "mdi:clock-alert-outline"
+      },
+      "kritische_tage": {
+        "default": "mdi:calendar-alert"
+      }
+    }
+  }
+}

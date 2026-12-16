@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Raumklima – Vorschau mit Beispieldaten</title>
+<style>
+  body { margin: 0; --primary-text-color: #212121; --secondary-text-color: #6b6b6b; --primary-background-color: #fafafa; --card-background-color: #fff; --divider-color: rgba(0,0,0,.12); }
+  body.dark { --primary-text-color: #e1e1e1; --secondary-text-color: #9b9b9b; --primary-background-color: #111; --card-background-color: #1c1c1c; --divider-color: rgba(225,225,225,.14); }
+  .hint { padding: 8px 16px; background: #212121; color: #fff; font: 13px/1.4 Roboto, system-ui, sans-serif; }
+</style>
+</head>
+<body>
+<!-- Vorschau ohne Home Assistant. Parameter: ?theme=dark ?raum=schlafzimmer ?stunden=168 -->
+<div class="hint">Entwurf mit simulierten Werten, nicht aus deinem Haus. Räume lassen sich antippen.</div>
+<raumklima-panel></raumklima-panel>
+<script type="module">
+  import "../custom_components/raumklima/frontend/raumklima-panel.js";
+  import { demo } from "./demo.js";
+  const q = new URLSearchParams(location.search);
+  const dark = q.has("theme") ? q.get("theme") === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  const panel = document.querySelector("raumklima-panel");
+  document.body.classList.toggle("dark", dark);
+  panel.toggleAttribute("dark", dark);
+  panel._room = q.get("raum");
+  panel._hours = Number(q.get("stunden") || 24);
+  // Die Beispieldaten enden am 16.12.2026, 9:40 Uhr
+  Date.now = () => demo.now;
+  panel.source = demo;
+  panel.shadowRoot.addEventListener("click", (e) => { if (e.target.closest("a")) e.preventDefault(); });
+</script>
+</body>
+</html>
