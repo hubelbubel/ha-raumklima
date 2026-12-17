@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-const { LEVELS, ago, headline, joinNames, sortRooms, ticks } = await import("../custom_components/raumklima/frontend/raumklima-panel.js");
+const { ARTEN, LEVELS, ago, artVon, fensterBild, headline, heroArt, joinNames, sortRooms, ticks } = await import("../custom_components/raumklima/frontend/raumklima-panel.js");
+
 const room = (name, level, minutes = 0, wall = 50) => ({ name, level, minutes, wall });
 
 test("jede Stufe der Integration kennt das Panel", () => {
@@ -30,4 +31,25 @@ test("Sortierung, Aufzählung, Achsen, Zeitangabe", () => {
   assert.equal(ago(+new Date(2026, 11, 16, 7, 10), now), "heute 07:10");
   assert.equal(ago(+new Date(2026, 11, 15, 19, 0), now), "gestern 19:00");
   assert.equal(ago(+new Date(2026, 11, 12, 8, 0), now), "vor 4 Tagen");
+});
+
+test("Bild je Stufe und für den Kopf der Übersicht", () => {
+  for (const level of Object.keys(LEVELS)) assert.ok(ARTEN.includes(artVon(level)), level);
+  assert.equal(artVon("lueften"), "offen");
+  assert.equal(artVon("schimmelgefahr"), "schimmel");
+  assert.equal(artVon("gut"), "zu");
+  assert.equal(heroArt([room("Bad", "lueften", 5), room("Flur", "gut")]), "offen");
+  assert.equal(heroArt([room("Keller", "schimmel_droht")]), "schimmel");
+  assert.equal(heroArt([room("Flur", "gut")]), "zu");
+  assert.equal(heroArt([]), "zu");
+});
+
+test("Bilder sind gültiges SVG mit Beschriftung", () => {
+  for (const art of ARTEN) {
+    const bild = fensterBild(art, 'Fenster "zu"');
+    assert.match(bild, /^<svg[^>]+role="img" aria-label="Fenster &quot;zu&quot;"/);
+    assert.equal((bild.match(/<svg/g) || []).length, (bild.match(/<\/svg>/g) || []).length);
+    assert.doesNotMatch(bild, /undefined|NaN/);
+  }
+  assert.match(fensterBild("zu"), /aria-hidden="true"/);
 });

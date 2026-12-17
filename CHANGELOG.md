@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.1.0 – 17.12.2026
+
+- Neues Aussehen im Design „Anthrazit & Gold“, passend zu den anderen Integrationen: warmes Dunkelgrau mit Gold, runde Karten, Kopfzeile aus Glas. Ist Home Assistant hell eingestellt, wird auch das Dashboard hell.
+- Ein plastisches Fenster zeigt oben und an jedem Raum, was zu tun ist: offen zum Lüften, zu, beschlagen bei zu viel Feuchte, mit Flecken in der Ecke, wenn Schimmel droht.
+- Im Verlauf ist der Raum gold, die kälteste Ecke blau, draußen grau.
+
 ## 0.1.0b2 – 16.12.2026
 
 - Meldet ein Raumsensor länger nichts Neues oder gilt er als nicht verfügbar, rechnet Raumklima mit seinem letzten Wert weiter, statt „Keine aktuellen Werte“ zu zeigen.
