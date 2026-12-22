@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from . import SCHIMMEL_TAGE, Lage, Stufe
+from . import MAX_ALTER, SCHIMMEL_TAGE, Lage, Stufe
 
 
 def zahl(wert: float, stellen: int = 1) -> str:
@@ -36,6 +36,12 @@ def begruendung(lage: Lage) -> str:
     if p is None:
         if lage.aussen_fehlt:
             return "Vom Außensensor fehlen aktuelle Werte."
+        if lage.raum_veraltet:
+            stunden = round(MAX_ALTER.total_seconds() / 3600)
+            return (
+                f"Der Raumsensor hat seit über {stunden} Stunden keinen neuen Wert geliefert. "
+                "Bitte Batterie und Verbindung prüfen."
+            )
         return "Dieser Raumsensor hat noch keinen Wert geliefert."
     trockener = f"Draußen ist es {zahl(p.innen_g - p.aussen_g)} g/m³ trockener."
     match lage.stufe:

@@ -12,6 +12,7 @@ from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
@@ -124,13 +125,51 @@ async def test_letzter_wert_gilt_weiter(hass: HomeAssistant, loaded: MockConfigE
 
 
 async def test_raumsensor_schweigt_mit_zahlenwert(hass: HomeAssistant, loaded: MockConfigEntry, freezer: Any) -> None:
-    freezer.tick(timedelta(hours=30))
+    """Bis 24 Stunden gilt der letzte Wert, danach gibt es keine Bewertung mehr."""
+    for stunden, stufe in ((23, "lueften"), (2, "keine_daten")):
+        freezer.tick(timedelta(hours=stunden))
+        stelle(hass, "aussen", 3, 85)
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done()
+        bad = loaded.runtime_data.panel()["rooms"][0]
+        assert bad["level"] == stufe
+        assert bad["valueFrom"]
+    assert "seit über 24 Stunden" in bad["why"]
+    assert hass.states.get("sensor.raumklima_bad_feuchte_kalteste_ecke").state == STATE_UNAVAILABLE
+    assert hass.states.get("binary_sensor.raumklima_bad_schimmelgefahr").state != "on"
+    await weiter(hass, freezer, 1)
+    assert loaded.runtime_data.panel()["rooms"][0]["level"] == "lueften"
+
+
+async def test_keine_schimmelwarnung_aus_fortgeschriebener_statistik(
+    hass: HomeAssistant, entry: MockConfigEntry, mittag: None
+) -> None:
+    """Der Sensor schweigt seit 6 Tagen, die Statistik schreibt seinen feuchten Wert fort."""
+    start = dt_util.utcnow() - timedelta(days=6)
+    for name, unit, klasse, wert in (
+        ("aussen_t", "°C", "temperature", 3), ("aussen_rf", "%", None, 85),
+        ("bad_t", "°C", "temperature", 17), ("bad_rf", "%", None, 78),
+    ):
+        async_import_statistics(
+            hass,
+            {"source": "recorder", "statistic_id": f"sensor.{name}", "name": None, "unit_of_measurement": unit,
+             "unit_class": klasse, "has_sum": False, "mean_type": StatisticMeanType.ARITHMETIC},
+            [{"start": start + timedelta(hours=i), "mean": wert, "min": wert, "max": wert} for i in range(6 * 24)],
+        )
+    await async_wait_recording_done(hass)
     stelle(hass, "aussen", 3, 85)
-    async_fire_time_changed(hass)
+    stelle(hass, "bad", "unavailable", "unavailable")
+    entry.add_to_hass(hass)
+    zeit = start.timestamp()
+    await Store(hass, 1, f"raumklima.{entry.entry_id}").async_save(
+        {"letzte_werte": {"sensor.bad_t": [17, zeit], "sensor.bad_rf": [78, zeit]}}
+    )
+    assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
-    bad = loaded.runtime_data.panel()["rooms"][0]
-    assert bad["level"] == "lueften"
-    assert bad["valueFrom"]
+    raum = entry.runtime_data.raeume["id_bad"]
+    assert raum.lage.stufe == "keine_daten"
+    assert raum.lage.tage_in_folge == 0
+    assert len(raum.stunden) == 2  # nur der erste Tag nach der letzten Meldung
 
 
 async def test_aussensensor_faellt_aus(hass: HomeAssistant, loaded: MockConfigEntry, freezer: Any) -> None:

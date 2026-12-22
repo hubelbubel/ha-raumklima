@@ -19,6 +19,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     AUFHEBEN_TAGE,
+    AUSGEFALLEN,
     CONF_ABSTAND,
     CONF_AUSSEN_RF,
     CONF_AUSSEN_T,
@@ -189,7 +190,9 @@ class RaumklimaCoordinator(DataUpdateCoordinator[dict[str, Lage]]):
                     vorher = zeit
                 self.aussen.traege = wand
             for raum in self.raeume.values():
-                punkte = self._verlauf(raum, reihen)
+                # Die Statistik schreibt den Wert eines stummen Sensors fort
+                bis = self._gilt_bis(raum)
+                punkte = [p for p in self._verlauf(raum, reihen) if bis is None or p.zeit <= bis]
                 if not punkte:
                     continue
                 neu = kritische_stunden(punkte, sekunden, zone)
@@ -206,6 +209,12 @@ class RaumklimaCoordinator(DataUpdateCoordinator[dict[str, Lage]]):
             # Die Statistik hinkt einige Minuten nach, deshalb gilt der größere Wert
             for tag, stunden in gerechnet.get(raum.id, {}).items():
                 raum.stunden[tag] = max(stunden, raum.stunden.get(tag, 0.0))
+
+    def _gilt_bis(self, raum: Raum) -> float | None:
+        """Bis wann die letzten Werte eines Raums gelten (Sekunden seit 1970)."""
+        t = self.letzte_werte.lesen(self.hass, raum.temperatur, temperatur=True)
+        rf = self.letzte_werte.lesen(self.hass, raum.feuchte, temperatur=False)
+        return min(t.zeit, rf.zeit) + AUSGEFALLEN.total_seconds() if t and rf else None
 
     def _quellen(self, *raeume: Raum) -> tuple[list[str], list[str]]:
         d = self.config_entry.data
@@ -279,6 +288,8 @@ class RaumklimaCoordinator(DataUpdateCoordinator[dict[str, Lage]]):
         a = self.aussen
         if t is None or rf is None or a.temperatur is None or a.feuchte is None:
             return None
+        if self._ausgefallen(raum, jetzt):
+            return None
         assert a.traege is not None
         return Punkt(
             zeit=jetzt.timestamp(),
@@ -287,6 +298,14 @@ class RaumklimaCoordinator(DataUpdateCoordinator[dict[str, Lage]]):
             aussen_t=a.temperatur,
             aussen_rf=a.feuchte,
             wand_t=wandtemperatur(t.wert, a.traege, raum.faktor),
+        )
+
+    @staticmethod
+    def _ausgefallen(raum: Raum, jetzt: datetime) -> bool:
+        """Der ältere der beiden Raumwerte ist zu alt, um noch etwas zu sagen."""
+        return (
+            raum.wert_von is not None
+            and jetzt.timestamp() - raum.wert_von > AUSGEFALLEN.total_seconds()
         )
 
     def _bewerten(self, raum: Raum, jetzt: datetime, stunden: float) -> None:
@@ -308,6 +327,7 @@ class RaumklimaCoordinator(DataUpdateCoordinator[dict[str, Lage]]):
         raum.lueftungen = [z for z in raum.lueftungen if z >= alt]
         raum.lage = bewerten(punkt, raum.stunden, heute, self.grenzen, raum.lage.stufe)
         raum.lage.aussen_fehlt = self.aussen.absolut is None
+        raum.lage.raum_veraltet = self._ausgefallen(raum, jetzt)
         if RANG[raum.lage.stufe] < HANDELN:
             raum.seit = None
         elif raum.seit is None:

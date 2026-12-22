@@ -17,6 +17,7 @@ SCHIMMEL_STUNDEN = 12.0  # so lange am Tag, damit der Tag zählt
 SCHIMMEL_TAGE = 5  # so viele Tage in Folge
 TRAEGHEIT_H = 12.0  # Wände folgen der Außentemperatur verzögert
 TROCKEN = 40.0  # % Raumfeuchte
+MAX_ALTER = timedelta(hours=24)  # länger gilt der letzte Wert eines Raumsensors nicht weiter
 
 
 class Stufe(StrEnum):
@@ -81,6 +82,7 @@ class Lage:
     lueften_hilft: bool = False
     stunden: dict[date, float] = field(default_factory=dict)
     aussen_fehlt: bool = False  # ohne Punkt: Liegt es am Außensensor?
+    raum_veraltet: bool = False  # ohne Punkt: Schweigt der Raumsensor schon zu lange?
 
 
 def _dampfdruck(t: float) -> float:
@@ -132,10 +134,10 @@ def verlauf(
 ) -> list[Punkt]:
     """Setzt vier Messreihen mit gemeinsamen Zeitstempeln zum Verlauf eines Raums zusammen.
 
-    Schweigt der Raumsensor, gilt sein letzter Wert weiter.
+    Schweigt der Raumsensor, gilt sein letzter Wert höchstens MAX_ALTER lang weiter.
     """
-    letzte_t: float | None = None
-    letzte_rf: float | None = None
+    letzte_t: tuple[float, float] | None = None  # Wert und Zeit
+    letzte_rf: tuple[float, float] | None = None
     punkte: list[Punkt] = []
     wand_aussen: float | None = None
     vorher: float | None = None
@@ -143,18 +145,22 @@ def verlauf(
         stunden = 0.0 if vorher is None else (zeit - vorher) / 3600
         wand_aussen = traege(wand_aussen, aussen_t[zeit], stunden)
         vorher = zeit
-        letzte_t = innen_t.get(zeit, letzte_t)
-        letzte_rf = innen_rf.get(zeit, letzte_rf)
+        if zeit in innen_t:
+            letzte_t = innen_t[zeit], zeit
+        if zeit in innen_rf:
+            letzte_rf = innen_rf[zeit], zeit
         if letzte_t is None or letzte_rf is None or zeit not in aussen_rf:
+            continue
+        if zeit - min(letzte_t[1], letzte_rf[1]) > MAX_ALTER.total_seconds():
             continue
         punkte.append(
             Punkt(
                 zeit=zeit,
-                innen_t=letzte_t,
-                innen_rf=korrigiert(letzte_rf, korrektur),
+                innen_t=letzte_t[0],
+                innen_rf=korrigiert(letzte_rf[0], korrektur),
                 aussen_t=aussen_t[zeit],
                 aussen_rf=aussen_rf[zeit],
-                wand_t=wandtemperatur(letzte_t, wand_aussen, faktor),
+                wand_t=wandtemperatur(letzte_t[0], wand_aussen, faktor),
             )
         )
     return punkte

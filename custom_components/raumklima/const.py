@@ -5,8 +5,10 @@ from __future__ import annotations
 from datetime import timedelta
 from typing import Final
 
+from .klima import MAX_ALTER
+
 DOMAIN: Final = "raumklima"
-VERSION: Final = "0.1.2"
+VERSION: Final = "0.1.3"
 SCAN_INTERVAL: Final = timedelta(minutes=1)
 
 SUBENTRY_RAUM: Final = "raum"
@@ -40,6 +42,7 @@ STANDARD: Final[dict[str, object]] = {
 # Ab diesem Alter zeigt das Panel, von wann ein Raumwert ist. Außenwerte zählen dann nicht mehr,
 # denn das Wetter ändert sich.
 VERALTET: Final = timedelta(hours=12)
+AUSGEFALLEN: Final = MAX_ALTER  # ab hier gilt ein Raumsensor als ausgefallen
 WARTEN: Final = timedelta(minutes=10)  # so lange muss die Lage bestehen, bevor gemeldet wird
 KALENDER_TAGE: Final = 14
 AUFHEBEN_TAGE: Final = 35
