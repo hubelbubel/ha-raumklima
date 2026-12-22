@@ -220,6 +220,9 @@ async def test_raum_entfernen_und_entladen(hass: HomeAssistant, loaded: MockConf
 
 async def test_diagnose(hass: HomeAssistant, loaded: MockConfigEntry, hass_client: Any) -> None:
     result = await get_diagnostics_for_config_entry(hass, hass_client, loaded)
+    assert not [k for k, v in result.items() if isinstance(v, dict) and "fehler" in v]
     assert result["options"]["empfaenger"] == "**REDACTED**"
     assert result["panel"]["rooms"][0]["name"] == "Bad"
-    assert result["sensors"]["sensor.bad_t"]["state"] == "22"
+    gewaehlt = {e["entity_id"]: e for e in result["gewaehlte_entitaeten"]}
+    assert gewaehlt["sensor.bad_t"]["zustand"] == "22"
+    assert "sensor.bad_t" in result["verlauf"]

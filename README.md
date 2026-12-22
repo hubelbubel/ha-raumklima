@@ -112,6 +112,21 @@ actions:
 | Verlauf leer | Der Sensor braucht eine Statistik (`state_class`) oder darf nicht vom Recorder ausgeschlossen sein |
 | Werte wirken falsch | Gerät → Diagnose herunterladen und mitschicken |
 
+## Diagnose
+
+Die Diagnose-Datei (Einstellungen → Geräte & Dienste → Raumklima → ⋮ → Diagnose herunterladen) reicht für eine Fehlersuche ohne weitere Angaben:
+
+| Inhalt | Umfang |
+|---|---|
+| Raumklima | Lage und Einstellungen aller Räume, Gedächtnis |
+| Entitäten | eigene und gewählte mit Zustand, Attributen und Gerät; fehlende mit ähnlichen Namen |
+| Verlauf | 48 Stunden, Zahlen als Viertelstunden-Mittel, höchstens 80 Entitäten |
+| Statistik | Tageswerte der letzten 14 Tage |
+| Automationen, Skripte | die eine dieser Entitäten benutzen, mit Konfiguration |
+| Protokoll | Warnungen und Fehler seit dem Start von Home Assistant, höchstens 30 |
+
+Geschwärzt sind IP- und MAC-Adressen, Zugangsdaten, E-Mail-Adressen und Standort; Handys und Personen ebenso. Vor dem Veröffentlichen, etwa in einem Issue, trotzdem durchsehen: Der Verlauf zeigt, wann jemand zu Hause war.
+
 ## Stand
 
-Version 0.1.1. Bewertet wird jede Minute. Das Dashboard folgt dem gemeinsamen Design „Anthrazit & Gold“ der Integrationen: dunkel als Normalfall, hell, wenn Home Assistant hell eingestellt ist.
+Version 0.1.2. Bewertet wird jede Minute. Das Dashboard folgt dem gemeinsamen Design „Anthrazit & Gold“ der Integrationen: dunkel als Normalfall, hell, wenn Home Assistant hell eingestellt ist.
