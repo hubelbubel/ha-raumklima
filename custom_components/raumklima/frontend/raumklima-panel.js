@@ -189,6 +189,12 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 const icon = (name) => `<svg class="ico" viewBox="0 0 16 16" aria-hidden="true">${ICONS[name]}</svg>`;
 const pill = (level) => `<span class="pill ${LEVELS[level].tone}">${icon(LEVELS[level].icon)}${LEVELS[level].label}</span>`;
 
+/** Ein Tag im Kalender als Satz: „Keller, Di. 16.12.: 14 Stunden über 80 %“. */
+export function dayText(name, day) {
+  const wert = day.h === null ? "keine Werte" : day.h < 0.5 ? "keine kritische Stunde" : `${num(day.h, n0)} ${num(day.h, n0) === "1" ? "Stunde" : "Stunden"} über 80 %`;
+  return `${name}, ${tDay.format(day.t)}: ${wert}`;
+}
+
 /** „A, B und C“ */
 export function joinNames(names) {
   return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} und ${names.at(-1)}`;
@@ -223,6 +229,69 @@ export function ago(ms, now) {
   const midnight = new Date(now).setHours(0, 0, 0, 0);
   const days = Math.max(0, Math.ceil((midnight - ms) / 864e5));
   return days > 1 ? `vor ${days} Tagen` : `${days ? "gestern" : "heute"} ${tTime.format(ms)}`;
+}
+
+/** So weit darf ein zweiter Tipp neben der Ablesung liegen, damit er sie schließt (Pixel). */
+export const TAP_CLOSE_PX = 14;
+/** Höhe des Kopfs, unter dem das Kästchen der Ablesung sichtbar bleiben soll (Pixel). */
+const READOUT_HEAD_PX = 72;
+
+/**
+ * Ablesung in Diagrammen. Maus: Sie folgt dem Zeiger und geht beim Verlassen weg. Finger: Ein Tipp
+ * zeigt sie, und sie bleibt stehen; waagrecht wischen verschiebt sie, ein Tipp auf dieselbe Stelle
+ * oder neben das Diagramm schließt sie. Nach dem Neuzeichnen steht sie wieder an derselben Uhrzeit.
+ * g: { n, t0, step } Raster; at(px): Raster an dieser Stelle oder null; x(i): Mitte des Rasters in px;
+ * show(i) zeichnet und liefert false, wenn es dort nichts gibt; hide() blendet aus. tip: das Kästchen
+ * mit den Werten; es rückt auf die Höhe des Fingers und in den sichtbaren Teil hoher Diagramme.
+ */
+export function bindReadout(host, { g, at, x, show, hide, tip = null }) {
+  const px = (ev) => ev.clientX - host.getBoundingClientRect().left;
+  const place = () => {
+    if (!tip) return;
+    const rect = host.getBoundingClientRect();
+    const top = Math.max(4, READOUT_HEAD_PX - rect.top);
+    const wish = isNum(host.readoutY) ? host.readoutY - tip.offsetHeight / 2 : top;
+    tip.style.top = `${Math.max(top, Math.min(wish, rect.height - tip.offsetHeight))}px`;
+  };
+  const close = () => { host.readoutAt = null; host.readoutY = null; hide(); };
+  const open = (i, keep) => {
+    if (i === null || show(i) === false) { close(); return; }
+    host.readoutAt = keep ? g.t0 + (i + 0.5) * g.step : null;
+    place();
+  };
+  let press = null;
+  host.onpointerdown = (ev) => {
+    if (ev.pointerType === "mouse") { open(at(px(ev)), false); return; }
+    press = { x: px(ev), y: ev.clientY - host.getBoundingClientRect().top, moved: false };
+  };
+  host.onpointermove = (ev) => {
+    if (ev.pointerType === "mouse") { open(at(px(ev)), false); return; }
+    if (!press) return;
+    if (Math.abs(px(ev) - press.x) > 8) press.moved = true;
+    if (!press.moved || at(px(ev)) === null) return;
+    host.readoutY = press.y;
+    open(at(px(ev)), true);
+  };
+  host.onpointerup = (ev) => {
+    if (ev.pointerType === "mouse" || !press) return;
+    const tapped = !press.moved;
+    press = null;
+    if (!tapped) return;
+    const i = at(px(ev));
+    const shown = isNum(host.readoutAt) ? Math.floor((host.readoutAt - g.t0) / g.step) : null;
+    if (i === null || (shown !== null && (shown === i || Math.abs(x(shown) - px(ev)) <= TAP_CLOSE_PX))) close();
+    else {
+      host.readoutY = ev.clientY - host.getBoundingClientRect().top;
+      open(i, true);
+    }
+  };
+  host.onpointercancel = () => { press = null; };
+  host.onpointerleave = (ev) => { if (ev.pointerType === "mouse") close(); };
+  if (isNum(host.readoutAt)) {
+    const i = Math.floor((host.readoutAt - g.t0) / g.step);
+    if (i >= 0 && i < g.n) open(i, true);
+    else close();
+  }
 }
 
 /** Runde Achsenwerte, die min und max einschließen. */
@@ -302,6 +371,9 @@ small { color: var(--ink-2); font-size: 13px; font-weight: 400; letter-spacing: 
 .sheet { padding: 18px 20px; border-radius: var(--radius); background: var(--surface); }
 .heat { display: grid; gap: 3px; align-items: center; font-size: 12px; }
 .heat .n { overflow: hidden; padding-right: 6px; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.heat button.n { height: 28px; padding: 0 6px 0 0; background: none; color: inherit; font-size: 14px; font-weight: 400; text-align: left; }
+.heat button[aria-pressed=true] { outline: 2px solid var(--ink); outline-offset: 1px; }
+.picked { margin: 12px 0 0; font-size: 14px; font-weight: 600; }
 .heat .d { color: var(--ink-2); text-align: center; font-size: 11px; }
 .heat button { height: 28px; padding: 0; border: 0; border-radius: 6px; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; }
 .scale { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 14px 0 0; color: var(--ink-2); font-size: 13px; }
@@ -437,10 +509,16 @@ class RaumklimaPanel extends Base {
     this._stop = null;
   }
 
+  /** Eine stehende Ablesung über das Neuzeichnen retten. */
+  _keepReadout() {
+    const plots = this.shadowRoot.querySelector(".plots");
+    if (plots) this._read = isNum(plots.readoutAt) ? { room: this._drawn, at: plots.readoutAt, y: plots.readoutY } : null;
+  }
+
   /** Neue Werte: nicht unter dem Finger wegzeichnen. */
   _update() {
     const tip = this.shadowRoot.querySelector(".tip");
-    if (tip && !tip.hidden) return;
+    if (tip && !tip.hidden && !isNum(tip.parentNode.readoutAt)) return; // Maus steht im Diagramm
     const scroll = this.shadowRoot.querySelector(".scroll")?.scrollTop;
     this._render();
     const box = this.shadowRoot.querySelector(".scroll");
@@ -452,6 +530,7 @@ class RaumklimaPanel extends Base {
     if (!el) return;
     const { do: what, arg } = el.dataset;
     if (what === "room") { this._room = arg; this.scrollIntoView(); }
+    if (what === "day") this._day = this._day === arg ? null : arg;
     if (what === "back") { this._room = null; this.scrollIntoView(); }
     if (what === "menu") return void this.dispatchEvent(new Event("hass-toggle-menu", { bubbles: true, composed: true }));
     if (what === "range") this._hours = Number(arg);
@@ -461,6 +540,7 @@ class RaumklimaPanel extends Base {
 
   _render() {
     if (!this._source) return;
+    this._keepReadout();
     const room = this._snap?.rooms.find((r) => r.id === this._room);
     const back = '<button data-do="back" aria-label="Zurück zur Übersicht">‹ Räume</button>';
     const menu = this._narrow ? '<button class="menu" data-do="menu" aria-label="Menü">☰</button>' : "";
@@ -527,12 +607,13 @@ class RaumklimaPanel extends Base {
     const days = rooms[0].days;
     const cls = (h) => (h === null ? "none" : h < 0.5 ? 0 : h < 6 ? 1 : h < 12 ? 2 : h < 18 ? 3 : 4);
     const old = (i) => (i < days.length - 7 ? "old" : "");
+    const picked = rooms.flatMap((r) => r.days.map((d) => ({ r, d }))).find(({ r, d }) => this._day === `${r.id}|${d.t}`);
     const narrow = (this._width || innerWidth) <= 600;
     const cols = narrow ? 7 : days.length;
     return `<div class="sheet"><div class="heat" style="grid-template-columns:${narrow ? "94px" : "140px"} repeat(${cols},minmax(0,1fr))">
       <span></span>${days.map((d, i) => `<span class="d ${old(i)}">${i === days.length - 1 ? "heute" : tDate.format(d.t)}</span>`).join("")}
-      ${rooms.map((r) => `<span class="n">${esc(r.name)}</span>${r.days.map((d, i) => `<button class="c${cls(d.h)} ${old(i)}" data-do="room" data-arg="${esc(r.id)}" title="${esc(r.name)}, ${tDay.format(d.t)}: ${d.h === null ? "keine Werte" : `${num(d.h, n0)} Stunden über 80 %`}" aria-label="${esc(r.name)}, ${tDay.format(d.t)}: ${d.h === null ? "keine Werte" : `${num(d.h, n0)} Stunden`}">${d.h === null || d.h < 0.5 ? "" : num(d.h, n0)}</button>`).join("")}`).join("")}
-      </div><p class="scale"><span><i class="c0"></i>keine</span><span><i class="c1"></i>unter 6 h</span><span><i class="c2"></i>6–12 h</span><span><i class="c3"></i>12–18 h</span><span><i class="c4"></i>ab 18 h</span><span>über 80 % in der Ecke. Ab 12 h zählt der Tag.</span></p></div>`;
+      ${rooms.map((r) => `<button class="n" data-do="room" data-arg="${esc(r.id)}">${esc(r.name)}</button>${r.days.map((d, i) => `<button class="c${cls(d.h)} ${old(i)}" data-do="day" data-arg="${esc(r.id)}|${d.t}" aria-pressed="${this._day === `${r.id}|${d.t}`}" aria-label="${esc(dayText(r.name, d))}">${d.h === null || d.h < 0.5 ? "" : num(d.h, n0)}</button>`).join("")}`).join("")}
+      </div><p class="picked" role="status">${picked ? esc(dayText(picked.r.name, picked.d)) : "Tippe auf einen Tag, um die Stunden zu lesen."}</p><p class="scale"><span><i class="c0"></i>keine</span><span><i class="c1"></i>unter 6 h</span><span><i class="c2"></i>6–12 h</span><span><i class="c3"></i>12–18 h</span><span><i class="c4"></i>ab 18 h</span><span>über 80 % in der Ecke. Ab 12 h zählt der Tag.</span></p></div>`;
   }
 
   _roomPage(r) {
@@ -555,6 +636,7 @@ class RaumklimaPanel extends Base {
   _draw() {
     const box = this.shadowRoot.querySelector(".charts");
     if (!box) return;
+    this._keepReadout();
     const data = this._history();
     if (!data || data.error || data.points.length < 2) {
       box.innerHTML = `<p class="reason">${data ? esc(data.error || "Für diesen Zeitraum gibt es noch keinen Verlauf.") : "Wird geladen …"}</p>`;
@@ -590,20 +672,31 @@ class RaumklimaPanel extends Base {
       <div class="title"><b>Temperatur, °C</b>${key("--room", "Raum")}${key("--corner", "kälteste Ecke")}${key("--out", "draußen")}</div>
       ${plot(130, [["tOut", "--out"], ["tWall", "--corner"], ["t_in", "--room"]], { axis: true })}
       <div class="cross" hidden></div><div class="tip" hidden></div></div>`;
+    this._drawn = this._room;
     const wrap = box.firstElementChild, cross = wrap.querySelector(".cross"), tip = wrap.querySelector(".tip");
-    const move = (e) => {
-      const px = e.clientX - wrap.getBoundingClientRect().left;
-      const want = t0 + ((px - L) / (W - L - R)) * (t1 - t0);
-      const q = p.reduce((a, b) => (Math.abs(b.t - want) < Math.abs(a.t - want) ? b : a)), at = x(q.t);
-      cross.hidden = tip.hidden = false;
-      cross.style.left = `${at}px`;
-      tip.style.left = `${at > W / 2 ? Math.max(0, at - 208) : Math.min(W - 196, at + 12)}px`;
-      const row = (a, b) => `<div><span>${a}</span><b>${b}</b></div>`;
-      tip.innerHTML = `<small>${tDay.format(q.t)}, ${tTime.format(q.t)}</small>${row("Wasser im Raum", num(q.ah))}${row("Wasser draußen", num(q.ahOut))}${row("Feuchte Ecke", `${num(q.wall, n0)} %`)}${row("Raum", `${num(q.t_in)} °C`)}${row("Ecke", `${num(q.tWall)} °C`)}${row("Draußen", `${num(q.tOut)} °C`)}`;
+    // Feines Raster über die Breite; gezeigt wird der Messpunkt, der am nächsten liegt.
+    const n = Math.max(1, Math.round(W - L - R)), step = (t1 - t0) / n;
+    const nearest = (i) => {
+      const want = t0 + (i + 0.5) * step;
+      return p.reduce((a, b) => (Math.abs(b.t - want) < Math.abs(a.t - want) ? b : a));
     };
-    wrap.addEventListener("pointermove", move);
-    wrap.addEventListener("pointerdown", move);
-    wrap.addEventListener("pointerleave", () => { cross.hidden = tip.hidden = true; });
+    if (this._read?.room === this._room) Object.assign(wrap, { readoutAt: this._read.at, readoutY: this._read.y });
+    bindReadout(wrap, {
+      g: { n, t0, step },
+      at: (px) => (px < L - 12 || px > W - R + 12 ? null : Math.max(0, Math.min(n - 1, Math.floor(px - L)))),
+      x: (i) => L + i + 0.5,
+      show: (i) => {
+        const q = nearest(i), at = x(q.t);
+        cross.hidden = tip.hidden = false;
+        cross.style.left = `${at}px`;
+        tip.style.left = `${at > W / 2 ? Math.max(0, at - 208) : Math.min(W - 196, at + 12)}px`;
+        const row = (a, b) => `<div><span>${a}</span><b>${b}</b></div>`;
+        tip.innerHTML = `<small>${tDay.format(q.t)}, ${tTime.format(q.t)}</small>${row("Wasser im Raum", num(q.ah))}${row("Wasser draußen", num(q.ahOut))}${row("Feuchte Ecke", `${num(q.wall, n0)} %`)}${row("Raum", `${num(q.t_in)} °C`)}${row("Ecke", `${num(q.tWall)} °C`)}${row("Draußen", `${num(q.tOut)} °C`)}`;
+        return true;
+      },
+      hide: () => { cross.hidden = tip.hidden = true; },
+      tip,
+    });
     if (this._table) {
       const every = Math.ceil(p.length / 48);
       this.shadowRoot.querySelector(".table").innerHTML = `<div class="scroll"><table><tr><th>Zeit</th><th>Raum g/m³</th><th>draußen</th><th>Ecke %</th><th>Raum °C</th></tr>${p.filter((_, i) => i % every === 0).reverse().map((q) => `<tr><td>${tDay.format(q.t)} ${tTime.format(q.t)}</td><td>${num(q.ah)}</td><td>${num(q.ahOut)}</td><td>${num(q.wall, n0)}</td><td>${num(q.t_in)}</td></tr>`).join("")}</table></div>`;

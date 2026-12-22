@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-const { ARTEN, LEVELS, ago, artVon, fensterBild, headline, heroArt, joinNames, sortRooms, ticks } = await import("../custom_components/raumklima/frontend/raumklima-panel.js");
+const { ARTEN, LEVELS, ago, artVon, bindReadout, dayText, fensterBild, headline, heroArt, joinNames, sortRooms, ticks } = await import("../custom_components/raumklima/frontend/raumklima-panel.js");
 
 const room = (name, level, minutes = 0, wall = 50) => ({ name, level, minutes, wall });
 
@@ -52,4 +52,25 @@ test("Bilder sind gültiges SVG mit Beschriftung", () => {
     assert.doesNotMatch(bild, /undefined|NaN/);
   }
   assert.match(fensterBild("zu"), /aria-hidden="true"/);
+});
+
+test("Tag im Kalender als Satz", () => {
+  const t = new Date(2026, 11, 16, 12).getTime();
+  assert.match(dayText("Keller", { t, h: 14.2 }), /^Keller, Mi\., 16\.12\.: 14 Stunden über 80 %$/);
+  assert.match(dayText("Keller", { t, h: 0 }), /keine kritische Stunde$/);
+  assert.match(dayText("Keller", { t, h: null }), /keine Werte$/);
+});
+
+test("Ablesung: Tipp zeigt und bleibt, zweiter Tipp schließt", () => {
+  const shown = [];
+  const host = { getBoundingClientRect: () => ({ left: 0, top: 100, height: 300 }) };
+  const opts = { g: { n: 100, t0: 0, step: 10 }, at: (px) => px, x: (i) => i, show: (i) => shown.push(i), hide: () => shown.push("zu") };
+  bindReadout(host, opts);
+  const tap = (x) => { const ev = { pointerType: "touch", clientX: x, clientY: 200 }; host.onpointerdown(ev); host.onpointerup(ev); host.onpointerleave(ev); };
+  tap(40);
+  assert.deepEqual(shown, [40]);
+  bindReadout(host, opts); // nach dem Neuzeichnen
+  assert.deepEqual(shown, [40, 40]);
+  tap(45);
+  assert.equal(shown.at(-1), "zu");
 });

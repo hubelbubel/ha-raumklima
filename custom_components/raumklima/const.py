@@ -6,7 +6,7 @@ from datetime import timedelta
 from typing import Final
 
 DOMAIN: Final = "raumklima"
-VERSION: Final = "0.1.0"
+VERSION: Final = "0.1.1"
 SCAN_INTERVAL: Final = timedelta(minutes=1)
 
 SUBENTRY_RAUM: Final = "raum"

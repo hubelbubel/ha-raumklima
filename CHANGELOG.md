@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.1.1 – 22.12.2026
+
+- Verlauf: Ein Tipp zeigt die Werte und lässt sie stehen, waagrecht wischen verschiebt, ein zweiter Tipp schließt. Bisher verschwanden sie beim Loslassen.
+- Kritische Stunden pro Tag: Ein Tipp auf einen Tag zeigt die Stunden darunter. Den Raum öffnet jetzt der Tipp auf seinen Namen.
+
 ## 0.1.0 – 17.12.2026
 
 - Neues Aussehen im Design „Anthrazit & Gold“, passend zu den anderen Integrationen: warmes Dunkelgrau mit Gold, runde Karten, Kopfzeile aus Glas. Ist Home Assistant hell eingestellt, wird auch das Dashboard hell.
