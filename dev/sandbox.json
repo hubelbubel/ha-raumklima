@@ -109,6 +109,105 @@
       "click": [
         "text=Raum hinzufügen"
       ]
+    },
+    {
+      "name": "karte-handy",
+      "path": "/raumklima-karten/raeume",
+      "size": [
+        390,
+        844
+      ]
+    },
+    {
+      "name": "karte-handy-dunkel",
+      "path": "/raumklima-karten/raeume",
+      "size": [
+        390,
+        844
+      ],
+      "dark": true
+    },
+    {
+      "name": "karte-tablet",
+      "path": "/raumklima-karten/raeume",
+      "size": [
+        820,
+        1180
+      ]
+    },
+    {
+      "name": "karte-breit",
+      "path": "/raumklima-karten/raeume",
+      "size": [
+        1400,
+        900
+      ]
     }
-  ]
+  ],
+  "dashboard": {
+    "url_path": "raumklima-karten",
+    "title": "Karten",
+    "views": [
+      {
+        "title": "Räume",
+        "path": "raeume",
+        "type": "sections",
+        "max_columns": 3,
+        "sections": [
+          {
+            "type": "grid",
+            "cards": [
+              {
+                "type": "custom:raumklima-raeume-card"
+              },
+              {
+                "type": "entity",
+                "entity": "sensor.bad_t",
+                "name": "Entitäts-Karte",
+                "icon": "mdi:thermometer",
+                "grid_options": {
+                  "columns": 6
+                }
+              },
+              {
+                "type": "entity",
+                "entity": "sensor.bad_rf",
+                "name": " ",
+                "icon": "mdi:water-percent",
+                "grid_options": {
+                  "columns": 6
+                }
+              }
+            ]
+          },
+          {
+            "type": "grid",
+            "cards": [
+              {
+                "type": "custom:raumklima-raeume-card",
+                "raeume": [
+                  "Büro",
+                  "Wohnzimmer",
+                  "Bad"
+                ],
+                "lueften_oben": false,
+                "draussen": false
+              }
+            ]
+          },
+          {
+            "type": "grid",
+            "cards": [
+              {
+                "type": "custom:raumklima-raeume-card",
+                "grid_options": {
+                  "columns": 6
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
 }

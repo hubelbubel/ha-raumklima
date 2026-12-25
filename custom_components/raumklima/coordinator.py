@@ -419,6 +419,10 @@ class RaumklimaCoordinator(DataUpdateCoordinator[dict[str, Lage]]):
                 "t": self.aussen.temperatur,
                 "rh": self.aussen.feuchte,
                 "ah": self.aussen.absolut,
+                "entities": {
+                    "t": self.config_entry.data[CONF_AUSSEN_T],
+                    "rh": self.config_entry.data[CONF_AUSSEN_RF],
+                },
             },
             "limits": {
                 "wallAir": self.grenzen.ecke,
@@ -449,6 +453,7 @@ class RaumklimaCoordinator(DataUpdateCoordinator[dict[str, Lage]]):
         return {
             "id": raum.id,
             "name": raum.name,
+            "entities": {"t": raum.temperatur, "rh": raum.feuchte},
             "level": lage.stufe,
             "t": p and p.innen_t,
             "rh": p and p.innen_rf,

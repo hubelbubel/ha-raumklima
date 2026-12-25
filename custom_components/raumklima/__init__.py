@@ -25,6 +25,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     await hass.http.async_register_static_paths(
         [StaticPathConfig(STATIC_URL, str(Path(__file__).parent / "frontend"), True)]
     )
+    # Karte für Dashboards, lädt auf jeder Seite
+    frontend.add_extra_js_url(hass, f"{STATIC_URL}/raumklima-karte.js?v={VERSION}")
     return True
 
 

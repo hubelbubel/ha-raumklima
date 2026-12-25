@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.2.0 – 25.12.2026
+
+- Neue Karte fürs Dashboard „Raumklima: Räume“: Temperatur und Feuchte je Raum als zwei Kacheln, im Aussehen der normalen Karten von Home Assistant.
+- Räume, die gelüftet werden sollen oder zu feucht sind, stehen oben und sind farbig, mit der empfohlenen Dauer.
+- Im Editor der Karte wählst du die Räume und ihre Reihenfolge, ob dringende Räume nach oben rücken und ob „Draußen“ dabei ist.
+
 ## 0.1.3 – 22.12.2026
 
 - Meldet ein Raumsensor 24 Stunden lang nichts, zeigt der Raum „Keine Daten“ mit dem Hinweis auf Batterie und Verbindung. Bisher rechnete er unbegrenzt mit dem alten Wert und konnte so vor Schimmel warnen, obwohl nur der Sensor ausgefallen war. Kürzere Ausfälle überbrückt der letzte Wert wie bisher.

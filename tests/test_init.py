@@ -23,6 +23,8 @@ from pytest_homeassistant_custom_component.components.recorder.common import (
     async_wait_recording_done,
 )
 
+from custom_components.raumklima.const import VERSION
+
 from .conftest import stelle
 
 
@@ -241,10 +243,21 @@ async def test_panel(hass: HomeAssistant, loaded: MockConfigEntry, freezer: Any,
     snap = (await ws.receive_json())["event"]
     assert [r["name"] for r in snap["rooms"]] == ["Bad", "Flur"]
     assert len(snap["rooms"][0]["days"]) == 14
+    assert snap["rooms"][0]["entities"] == {"t": "sensor.bad_t", "rh": "sensor.bad_rf"}
+    assert snap["outdoor"]["entities"] == {"t": "sensor.aussen_t", "rh": "sensor.aussen_rf"}
     assert snap["rooms"][1]["days"][-1]["h"] == 0  # Werte da, nichts kritisch
     assert snap["rooms"][1]["days"][0]["h"] is None  # vor der Einrichtung
     await ws.send_json_auto_id({"type": "raumklima/history", "room": "weg", "hours": 24})
     assert not (await ws.receive_json())["success"]
+
+
+async def test_karte_wird_im_frontend_geladen(
+    hass: HomeAssistant, loaded: MockConfigEntry, hass_client: Any
+) -> None:
+    """Die Karte fürs Dashboard kommt mit der Version in der Adresse und ist abrufbar."""
+    url = f"/raumklima_static/raumklima-karte.js?v={VERSION}"
+    assert url in hass.data["frontend_extra_module_url"].urls
+    assert (await (await hass_client()).get(url)).status == 200
 
 
 async def test_raum_entfernen_und_entladen(hass: HomeAssistant, loaded: MockConfigEntry) -> None:

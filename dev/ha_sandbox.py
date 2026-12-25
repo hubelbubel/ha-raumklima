@@ -117,6 +117,50 @@ def run_subentries(entry_id: str, subentries: list[dict[str, Any]], token: str) 
             raise SystemExit(f"Untereintrag nicht angelegt: {result}")
 
 
+def ws_requests(requests: list[dict[str, Any]], token: str, what: str) -> None:
+    """Schickt Websocket-Anfragen nacheinander; bricht ab, wenn eine scheitert."""
+    import asyncio
+
+    import aiohttp
+
+    async def run() -> None:
+        async with (
+            aiohttp.ClientSession() as session,
+            session.ws_connect(BASE.replace("http", "ws") + "/api/websocket", max_msg_size=0) as ws,
+        ):
+            await ws.receive_json()
+            await ws.send_json({"type": "auth", "access_token": token})
+            if (await ws.receive_json()).get("type") != "auth_ok":
+                raise SystemExit("WebSocket-Anmeldung fehlgeschlagen")
+            for number, request in enumerate(requests, start=1):
+                await ws.send_json({"id": number, **request})
+                answer = await ws.receive_json()
+                if not answer.get("success"):
+                    raise SystemExit(f"{what}: {answer}")
+
+    asyncio.run(run())
+
+
+def save_dashboard(config: dict[str, Any], token: str) -> None:
+    """Legt ein Dashboard (`url_path`, Standard „sandkasten“) an und speichert seine Konfiguration."""
+    url_path = config.get("url_path", "sandkasten")
+    requests = [
+        {
+            "type": "lovelace/dashboards/create",
+            "url_path": url_path,
+            "title": config.get("title", "Sandkasten"),
+            "mode": "storage",
+            "show_in_sidebar": True,
+        },
+        {
+            "type": "lovelace/config/save",
+            "url_path": url_path,
+            "config": {k: v for k, v in config.items() if k != "url_path"},
+        },
+    ]
+    ws_requests(requests, token, "Dashboard nicht gespeichert")
+
+
 def screenshots(cfg: dict[str, Any], tokens: dict[str, Any], out: Path) -> list[str]:
     from playwright.sync_api import sync_playwright
 
@@ -160,8 +204,11 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("out", nargs="?", default="/tmp/ha-shots")
     parser.add_argument("--offen", action="store_true", help="HA nach den Screenshots laufen lassen")
+    parser.add_argument("--nur", help="nur Aufnahmen, deren Name so beginnt")
     args = parser.parse_args()
     cfg = json.loads((ROOT / "dev" / "sandbox.json").read_text())
+    if args.nur:
+        cfg["shots"] = [s for s in cfg["shots"] if s["name"].startswith(args.nur)]
     domain = cfg["domain"]
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -201,6 +248,8 @@ def main() -> int:
         entry = run_flow(domain, cfg["flow"], tokens["access_token"])
         run_subentries(entry["result"]["entry_id"], cfg.get("subentries", []), tokens["access_token"])
         print(f"Eingerichtet: {entry['title']}")
+        if dashboard := cfg.get("dashboard"):
+            save_dashboard(dashboard, tokens["access_token"])
         time.sleep(cfg.get("settle_s", 5))
         errors = screenshots(cfg, tokens, out)
         problems = [

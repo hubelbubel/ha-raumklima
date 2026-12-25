@@ -68,6 +68,25 @@ Hat ein Raum verschiedene Wände, zählt die schlechteste.
 
 Möglich ist alles, was in Home Assistant eine Benachrichtigungs-Entität (`notify.…`) hat, etwa Handys mit der App. Gemeldet wird erst, wenn die Lage 10 Minuten besteht. Mehrere Räume kommen in einer Meldung. Standard: Ruhezeit 22–7 Uhr, 4 Stunden Abstand je Raum.
 
+## Karte fürs Dashboard
+
+Dashboard bearbeiten → Karte hinzufügen → „Raumklima: Räume“. Je Raum zeigt sie zwei Kacheln (Temperatur, Feuchte) im Design des Dashboards. Ein Tipp öffnet den Sensor mit seinem Verlauf. In der Ansicht „Abschnitte“ füllt sie einen Abschnitt in voller Breite.
+
+| Einstellung | YAML | Standard |
+|---|---|---|
+| Räume und ihre Reihenfolge | `raeume` (Liste, auch Namen) | alle |
+| Räume zum Lüften nach oben | `lueften_oben` | an |
+| Draußen anzeigen | `draussen` | an |
+
+| Lage | Farbe | Hinweis |
+|---|---|---|
+| Lüften | gelb | „5 Min. lüften“ |
+| Zu feucht | orange | „Zu feucht“, dazu die Dauer, wenn Lüften gerade hilft |
+| Schimmel droht, Schimmelgefahr | rot | Stufe, dazu die Dauer, wenn Lüften gerade hilft |
+| alles andere | wie die übrigen Karten | nur bei fehlenden oder über 12 Stunden alten Werten |
+
+Die Feuchte enthält die Korrektur, die beim Raum eingestellt ist.
+
 ## Entitäten je Raum
 
 | Entität | Zweck |
@@ -137,4 +156,4 @@ Geschwärzt sind IP- und MAC-Adressen, Zugangsdaten, E-Mail-Adressen und Standor
 
 ## Stand
 
-Version 0.1.3. Bewertet wird jede Minute. Das Dashboard folgt dem gemeinsamen Design „Anthrazit & Gold“ der Integrationen: dunkel als Normalfall, hell, wenn Home Assistant hell eingestellt ist.
+Version 0.2.0. Bewertet wird jede Minute. Das Dashboard folgt dem gemeinsamen Design „Anthrazit & Gold“ der Integrationen: dunkel als Normalfall, hell, wenn Home Assistant hell eingestellt ist.

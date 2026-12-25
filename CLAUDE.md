@@ -20,7 +20,8 @@ Home-Assistant-Integration (Domain `raumklima`, per HACS installierbar). Entstan
 - Einrichtung nur über die Oberfläche (`config_flow`), mit Prüfung vor dem Anlegen und Neu-Konfigurieren (`reconfigure`). Keine YAML-Konfiguration.
 - Alle Rechnungen im Rechenkern ohne HA-Importe (`klima/`), Sätze für Panel und Meldungen in `klima/texte.py`. Das Panel rechnet nicht, es zeigt nur.
 - Räume sind Untereinträge (`raum`), Meldungen und Grenzwerte Optionen. Kritische Stunden und Verlauf kommen aus der Recorder-Statistik der Quellsensoren, das Gedächtnis (`Store`) deckt nur Lücken.
-- Stufen stehen an drei Stellen: `klima/__init__.py` (`Stufe`), `dev/build_translations.py`, `LEVELS` im Panel. Ein Test vergleicht sie.
+- Stufen stehen an drei Stellen: `klima/__init__.py` (`Stufe`), `dev/build_translations.py`, `LEVELS` im Panel. Die Karte kennt nur die Stufen mit Handlungsbedarf (`HINWEISE`). Tests vergleichen sie.
+- `frontend/raumklima-karte.js`: Karte `custom:raumklima-raeume-card`, auf jeder Seite geladen und deshalb klein und ohne Import. Aussehen wie die Entitäts-Karte von HA (deren Variablen), bewusst nicht „Anthrazit & Gold“. `type` und Schlüssel der Einstellungen stehen in Dashboards und werden nicht umbenannt.
 - `DataUpdateCoordinator`, `entry.runtime_data`, `has_entity_name`, Namen über `translation_key`, auch der Gerätename. Unique ID aus einer Seriennummer, wenn das Gerät eine liefert.
 - Fehler als `UpdateFailed` bzw. `HomeAssistantError` mit `translation_key`. Zähler mit `TOTAL_INCREASING` behalten ihren Wert bei Ausfall (`RestoreSensor`).
 - Selten Gebrauchtes `entity_registry_enabled_default=False`, Technisches `EntityCategory.DIAGNOSTIC`, Einstellungen `EntityCategory.CONFIG`, `PARALLEL_UPDATES` je Plattform.
