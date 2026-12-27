@@ -74,3 +74,10 @@ test("Ablesung: Tipp zeigt und bleibt, zweiter Tipp schließt", () => {
   tap(45);
   assert.equal(shown.at(-1), "zu");
 });
+
+test("Kopf: reicht unter die Statusleiste und bleibt beim Scrollen darunter", () => {
+  const css = readFileSync(new URL("../custom_components/raumklima/frontend/raumklima-panel.js", import.meta.url), "utf8");
+  const kopf = css.match(/^\.bar \{[^}]*\}/m)[0];
+  assert.match(kopf, /--oben: var\(--safe-area-inset-top, 0px\)/);
+  assert.match(kopf, /margin-top: calc\(-1 \* var\(--oben\)\); padding: var\(--oben\) /);
+});

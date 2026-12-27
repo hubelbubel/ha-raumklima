@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.2.1 – 27.12.2026
+
+- Behoben: In der iPhone-App verschwand der Kopf mit Titel und Menüknopf beim Scrollen hinter der Statusleiste. Er bleibt jetzt darunter stehen.
+
 ## 0.2.0 – 25.12.2026
 
 - Neue Karte fürs Dashboard „Raumklima: Räume“: Temperatur und Feuchte je Raum als zwei Kacheln, im Aussehen der normalen Karten von Home Assistant.

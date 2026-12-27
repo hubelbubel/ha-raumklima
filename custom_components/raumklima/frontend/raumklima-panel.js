@@ -321,7 +321,9 @@ const STYLE = `
 * { box-sizing: border-box; }
 button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
 :focus-visible { outline: 2px solid var(--ds-gold); outline-offset: 2px; }
-.bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 4px; min-height: var(--header-height, 56px); padding: 0 12px;
+/* Home Assistant rückt das Panel um die Statusleiste des Handys ein (--oben). Der Kopf reicht bis unter sie,
+   sonst schöbe er sich beim Scrollen hinter Uhr und Notch. */
+.bar { --oben: var(--safe-area-inset-top, 0px); position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 4px; min-height: calc(var(--header-height, 56px) + var(--oben)); margin-top: calc(-1 * var(--oben)); padding: var(--oben) 12px 0;
   background: var(--ds-glass); -webkit-backdrop-filter: var(--ds-blur); backdrop-filter: var(--ds-blur); color: var(--ink); }
 .bar .menu { width: 40px; height: 40px; font-size: 20px; line-height: 1; }
 .bar h1 { flex: 1; margin: 0 8px; font-size: 20px; font-weight: 600; letter-spacing: -.01em; }
