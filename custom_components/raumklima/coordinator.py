@@ -85,7 +85,9 @@ class Raum:
     stunden: dict[date, float] = field(default_factory=dict)
     lueftungen: list[float] = field(default_factory=list)
     letzte: list[Punkt] = field(default_factory=list)  # Punkte der letzten 20 Minuten
-    wert_von: float | None = None  # von wann die verwendeten Werte sind
+    innen_t: float | None = None  # letzter Wert zum Anzeigen, egal wie alt
+    innen_rf: float | None = None  # ebenso, mit Korrektur
+    wert_von: float | None = None  # von wann der ältere der beiden ist
     seit: datetime | None = None  # seit wann etwas zu tun ist
     gemeldet: dict[str, float] = field(default_factory=dict)  # Stufe → Zeit der letzten Meldung
 
@@ -108,6 +110,17 @@ class Raum:
         )
 
 
+def _absolut(t: float | None, rf: float | None) -> float | None:
+    return None if t is None or rf is None else absolut(t, rf)
+
+
+def _alt_seit(zeit: float | None) -> float | None:
+    """Zeit eines Werts in ms fürs Panel, nur wenn er schon länger alt ist."""
+    if zeit is None or dt_util.utcnow().timestamp() - zeit <= VERALTET.total_seconds():
+        return None
+    return zeit * 1000
+
+
 @dataclass
 class Aussen:
     """Werte des Außensensors."""
@@ -118,9 +131,7 @@ class Aussen:
 
     @property
     def absolut(self) -> float | None:
-        if self.temperatur is None or self.feuchte is None:
-            return None
-        return absolut(self.temperatur, self.feuchte)
+        return _absolut(self.temperatur, self.feuchte)
 
 
 class RaumklimaCoordinator(DataUpdateCoordinator[dict[str, Lage]]):
@@ -284,7 +295,9 @@ class RaumklimaCoordinator(DataUpdateCoordinator[dict[str, Lage]]):
     def _punkt(self, raum: Raum, jetzt: datetime) -> Punkt | None:
         t = self.letzte_werte.lesen(self.hass, raum.temperatur, temperatur=True)
         rf = self.letzte_werte.lesen(self.hass, raum.feuchte, temperatur=False)
-        raum.wert_von = min(t.zeit, rf.zeit) if t and rf else None
+        raum.innen_t = t.wert if t else None
+        raum.innen_rf = korrigiert(rf.wert, raum.korrektur) if rf else None
+        raum.wert_von = min((w.zeit for w in (t, rf) if w), default=None)
         a = self.aussen
         if t is None or rf is None or a.temperatur is None or a.feuchte is None:
             return None
@@ -416,9 +429,7 @@ class RaumklimaCoordinator(DataUpdateCoordinator[dict[str, Lage]]):
         return {
             "rooms": [self._panel_raum(r, tage) for r in self.raeume.values()],
             "outdoor": {
-                "t": self.aussen.temperatur,
-                "rh": self.aussen.feuchte,
-                "ah": self.aussen.absolut,
+                **self._panel_aussen(),
                 "entities": {
                     "t": self.config_entry.data[CONF_AUSSEN_T],
                     "rh": self.config_entry.data[CONF_AUSSEN_RF],
@@ -444,24 +455,35 @@ class RaumklimaCoordinator(DataUpdateCoordinator[dict[str, Lage]]):
             ],
         }
 
+    def _panel_aussen(self) -> dict[str, float | None]:
+        """Letzte Außenwerte zum Anzeigen, auch wenn sie für eine Empfehlung zu alt sind."""
+        d = self.config_entry.data
+        t = self.letzte_werte.lesen(self.hass, d[CONF_AUSSEN_T], temperatur=True)
+        rf = self.letzte_werte.lesen(self.hass, d[CONF_AUSSEN_RF], temperatur=False)
+        temperatur, feuchte = t.wert if t else None, rf.wert if rf else None
+        return {
+            "t": temperatur,
+            "rh": feuchte,
+            "ah": _absolut(temperatur, feuchte),
+            "valueFrom": _alt_seit(min((w.zeit for w in (t, rf) if w), default=None)),
+        }
+
     @staticmethod
     def _panel_raum(raum: Raum, tage: list[date]) -> dict[str, Any]:
         lage, p = raum.lage, raum.lage.punkt
-        alt = raum.wert_von is not None and (
-            dt_util.utcnow().timestamp() - raum.wert_von > VERALTET.total_seconds()
-        )
         return {
             "id": raum.id,
             "name": raum.name,
             "entities": {"t": raum.temperatur, "rh": raum.feuchte},
             "level": lage.stufe,
-            "t": p and p.innen_t,
-            "rh": p and p.innen_rf,
-            "ah": p and p.innen_g,
+            # Der letzte Wert bleibt sichtbar, auch wenn er für eine Bewertung zu alt ist
+            "t": raum.innen_t,
+            "rh": raum.innen_rf,
+            "ah": _absolut(raum.innen_t, raum.innen_rf),
             "wall": p and p.ecke,
             "tWall": p and p.wand_t,
             # Nur wenn der Sensor länger schweigt
-            "valueFrom": raum.wert_von * 1000 if alt and raum.wert_von else None,
+            "valueFrom": _alt_seit(raum.wert_von),
             "minutes": lage.minuten,
             "headline": schlagzeile(lage),
             "advice": empfehlung(lage),

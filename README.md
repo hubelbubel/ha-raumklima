@@ -83,9 +83,9 @@ Dashboard bearbeiten → Karte hinzufügen → „Raumklima: Räume“. Je Raum 
 | Lüften | gelb | „5 Min. lüften“ |
 | Zu feucht | orange | „Zu feucht“, dazu die Dauer, wenn Lüften gerade hilft |
 | Schimmel droht, Schimmelgefahr | rot | Stufe, dazu die Dauer, wenn Lüften gerade hilft |
-| alles andere | wie die übrigen Karten | nur bei fehlenden oder über 12 Stunden alten Werten |
+| alles andere | wie die übrigen Karten | „Alter Wert“ nach über 12 Stunden ohne Meldung, „Keine Daten“, wenn es noch nie einen Wert gab |
 
-Die Feuchte enthält die Korrektur, die beim Raum eingestellt ist.
+Den letzten Wert zeigt die Karte immer, egal wie alt er ist, auch für „Draußen“. Die Feuchte enthält die Korrektur, die beim Raum eingestellt ist.
 
 ## Entitäten je Raum
 
@@ -119,16 +119,16 @@ actions:
 
 - Die Werte an der Ecke sind geschätzt. Hinter Schränken und an Wärmebrücken kann es kälter sein. Schimmel selbst erkennt die Integration nicht.
 - „Zuletzt gelüftet“ ist aus dem Abfall der Feuchte geschätzt. Träge Sensoren übersehen kurze Lüftungen.
-- Meldet ein Raumsensor nichts Neues oder ist er nicht verfügbar, gilt sein letzter Wert höchstens 24 Stunden weiter. Es zählt der ältere der beiden Werte (Temperatur, Feuchte):
+- Meldet ein Raumsensor nichts Neues oder ist er nicht verfügbar, bleibt sein letzter Wert sichtbar. Bewertet wird damit höchstens 24 Stunden lang. Es zählt der ältere der beiden Werte (Temperatur, Feuchte):
 
   | Letzte Meldung des Sensors | Was der Raum zeigt |
   |---|---|
   | bis 12 Stunden | Bewertung mit dem letzten Wert |
   | 12 bis 24 Stunden | dasselbe, dazu, von wann der Wert ist |
-  | über 24 Stunden | „Keine Daten“, keine Warnung und keine Meldung, bis der Sensor wieder meldet |
+  | über 24 Stunden | letzter Wert mit Zeitangabe, Status „Keine Daten“, keine Warnung und keine Meldung, bis der Sensor wieder meldet |
 
   Als Meldung zählt auch ein unveränderter Wert, sofern der Sensor ihn erneut an Home Assistant schickt. Tage ohne Werte unterbrechen die Folge kritischer Tage.
-- Fehlen dem Außensensor 12 Stunden lang Werte, gibt es keine Empfehlungen.
+- Fehlen dem Außensensor 12 Stunden lang Werte, gibt es keine Empfehlungen. Die letzten Werte bleiben sichtbar.
 - Panel und Meldungen gibt es nur auf Deutsch.
 
 ## Fehlersuche
@@ -156,4 +156,4 @@ Geschwärzt sind IP- und MAC-Adressen, Zugangsdaten, E-Mail-Adressen und Standor
 
 ## Stand
 
-Version 0.2.1. Bewertet wird jede Minute. Das Dashboard folgt dem gemeinsamen Design „Anthrazit & Gold“ der Integrationen: dunkel als Normalfall, hell, wenn Home Assistant hell eingestellt ist.
+Version 0.2.2. Bewertet wird jede Minute. Das Dashboard folgt dem gemeinsamen Design „Anthrazit & Gold“ der Integrationen: dunkel als Normalfall, hell, wenn Home Assistant hell eingestellt ist.

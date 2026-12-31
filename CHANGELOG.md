@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.2.2 – 31.12.2026
+
+- Karte und Dashboard zeigen immer den letzten Wert, auch wenn der Sensor lange nichts Neues gemeldet hat. Bisher stand nach 24 Stunden nur noch ein Strich da, bei „Draußen“ schon nach 12 Stunden.
+- Fällt nur der Außensensor aus, bleiben die Werte der Räume stehen.
+- Lüftungsempfehlung und Schimmelwarnung rechnen weiterhin nicht mit Raumwerten, die älter als 24 Stunden sind.
+
 ## 0.2.1 – 27.12.2026
 
 - Behoben: In der iPhone-App verschwand der Kopf mit Titel und Menüknopf beim Scrollen hinter der Statusleiste. Er bleibt jetzt darunter stehen.

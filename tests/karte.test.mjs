@@ -33,7 +33,7 @@ test("Hinweis je Lage", () => {
   assert.equal(hinweis(raum("a", "feucht")).dauer, "");
   assert.equal(hinweis(raum("a", "schimmel_droht", 10)).text, "Schimmel droht");
   assert.equal(hinweis(raum("a", "schimmel_droht", 10)).dauer, "10 Min. lüften");
-  assert.equal(hinweis(raum("a", "keine_daten")).ton, "");
+  assert.deepEqual(hinweis({ ...raum("a", "keine_daten"), t: null, rh: null }), { text: "Keine Daten", dauer: "", ton: "", icon: "" });
   assert.equal(hinweis({ ...raum("a"), valueFrom: 1 }).text, "Alter Wert");
 });
 
@@ -44,6 +44,16 @@ test("Kacheln: deutsche Zahlen, Sensor zum Antippen, Namen maskiert, fehlende We
   assert.match(html, /data-entity="sensor.bad_rf"/);
   assert.doesNotMatch(paar({ ...raum("x"), name: "<b>" }), /<b>/);
   assert.match(paar({ ...raum("x", "keine_daten"), t: null, rh: null }), />–</);
+});
+
+test("ein alter Wert bleibt stehen, auch ohne Bewertung", () => {
+  const html = paar({ ...raum("x", "keine_daten"), valueFrom: 1 });
+  assert.match(html, />20,5</);
+  assert.match(html, />61,0</);
+  assert.match(html, /Alter Wert/);
+  assert.doesNotMatch(html, /–|Keine Daten/);
+  // Fehlt nur der Außensensor, sind die Raumwerte aktuell
+  assert.equal(hinweis(raum("x", "keine_daten")), null);
 });
 
 test("Draußen steht unten und lässt sich abschalten", () => {

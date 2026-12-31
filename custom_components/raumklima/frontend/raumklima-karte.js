@@ -53,7 +53,7 @@ export function hinweis(raum) {
       ? { text: dauer, dauer: "", ton: h.ton, icon: h.icon }
       : { text: h.label, dauer, ton: h.ton, icon: h.icon };
   }
-  if (raum.level === "keine_daten") return { text: "Keine Daten", dauer: "", ton: "", icon: "" };
+  if (!Number.isFinite(raum.t) && !Number.isFinite(raum.rh)) return { text: "Keine Daten", dauer: "", ton: "", icon: "" };
   if (raum.valueFrom) return { text: "Alter Wert", dauer: "", ton: "", icon: "" };
   return null;
 }

@@ -136,6 +136,9 @@ async def test_raumsensor_schweigt_mit_zahlenwert(hass: HomeAssistant, loaded: M
         bad = loaded.runtime_data.panel()["rooms"][0]
         assert bad["level"] == stufe
         assert bad["valueFrom"]
+        assert (bad["t"], bad["rh"]) == (22, 65)  # sichtbar bleibt der Wert immer
+        assert bad["ah"] == pytest.approx(12.6, abs=0.1)
+    assert bad["wall"] is None
     assert "seit über 24 Stunden" in bad["why"]
     assert hass.states.get("sensor.raumklima_bad_feuchte_kalteste_ecke").state == STATE_UNAVAILABLE
     assert hass.states.get("binary_sensor.raumklima_bad_schimmelgefahr").state != "on"
@@ -181,7 +184,12 @@ async def test_aussensensor_faellt_aus(hass: HomeAssistant, loaded: MockConfigEn
     await weiter(hass, freezer, 1, aussen=("unavailable", "unavailable"))
     assert hass.states.get("sensor.raumklima_bad_status").state == "keine_daten"
     assert hass.states.get("sensor.raumklima_bad_absolute_feuchte").state == STATE_UNAVAILABLE
-    assert "Außensensor" in loaded.runtime_data.panel()["rooms"][0]["why"]
+    panel = loaded.runtime_data.panel()
+    bad, draussen = panel["rooms"][0], panel["outdoor"]
+    assert "Außensensor" in bad["why"]
+    assert (bad["t"], bad["rh"], bad["valueFrom"]) == (22, 65, None)
+    assert (draussen["t"], draussen["rh"]) == (3, 85)
+    assert draussen["valueFrom"]
 
 
 async def test_kritische_zeit_und_neustart(hass: HomeAssistant, loaded: MockConfigEntry, freezer: Any) -> None:

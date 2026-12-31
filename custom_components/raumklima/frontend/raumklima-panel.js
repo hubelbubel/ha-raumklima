@@ -577,7 +577,7 @@ class RaumklimaPanel extends Base {
         <div><dt>Draußen</dt><dd>${num(outdoor.t)} °C</dd></div>
         <div><dt>Feuchte draußen</dt><dd>${num(outdoor.rh, n0)} %</dd></div>
         <div><dt>Wasser in der Luft</dt><dd>${num(outdoor.ah)} <small>g/m³</small></dd></div>
-      </dl>
+      </dl>${this._age(outdoor)}
       <section><h2>Räume</h2><div class="rooms">${list.map((r) => this._card(r)).join("")}</div></section>
       <section><h2>Kritische Stunden pro Tag</h2>${this._heat(list)}</section>
       <section><h2>Letzte Meldungen</h2>${receivers ? "" : '<p class="reason">Es ist noch niemand eingetragen, der Meldungen bekommt. Das geht unter „Einstellungen“, dort über das Zahnrad.</p>'}${receivers && !log.length ? '<p class="reason">Noch keine.</p>' : ""}<ul class="log">${log.map((l) => `<li><time>${tDay.format(l.t)}<br>${tTime.format(l.t)}</time><div><b>${esc(l.title)}</b><p>${esc(l.text)}</p>${l.failed ? "<p>Nicht überall zugestellt.</p>" : ""}</div></li>`).join("")}</ul></section>
