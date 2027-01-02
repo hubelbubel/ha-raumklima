@@ -159,6 +159,7 @@ class RaumklimaCoordinator(DataUpdateCoordinator[dict[str, Lage]]):
         self.log: list[dict[str, Any]] = []
         self._zuletzt: datetime | None = None
         self._nicht_zugestellt: set[str] = set()
+        self._speichern_steht_an = False
         self.store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}")
 
     # ---- Gedächtnis ----
@@ -250,6 +251,20 @@ class RaumklimaCoordinator(DataUpdateCoordinator[dict[str, Lage]]):
             korrektur=raum.korrektur,
         )
 
+    def _speichern(self) -> None:
+        """Schreibt spätestens nach 5 Minuten.
+
+        Jeder weitere Aufruf von `async_delay_save` schöbe das Schreiben hinaus. Bei einem je
+        Minute stünde bis zum Beenden nichts auf der Platte.
+        """
+        if not self._speichern_steht_an:
+            self._speichern_steht_an = True
+            self.store.async_delay_save(self._inhalt, 300)
+
+    def _inhalt(self) -> dict[str, Any]:
+        self._speichern_steht_an = False
+        return self.speicherbar()
+
     def speicherbar(self) -> dict[str, Any]:
         """Inhalt der Speicherdatei."""
         return {
@@ -283,7 +298,7 @@ class RaumklimaCoordinator(DataUpdateCoordinator[dict[str, Lage]]):
         for raum in self.raeume.values():
             self._bewerten(raum, jetzt, stunden)
         await self._async_melden(jetzt)
-        self.store.async_delay_save(self.speicherbar, 300)
+        self._speichern()
         return {r.id: r.lage for r in self.raeume.values()}
 
     def _aussenwert(self, entity_id: str, jetzt: datetime, *, temperatur: bool) -> float | None:

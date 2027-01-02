@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.2.3 – 02.01.2027
+
+- Behoben: Die letzten Werte und die schon verschickten Meldungen wurden nur beim sauberen Beenden von Home Assistant gespeichert. Nach einem Stromausfall konnten Meldungen doppelt kommen. Jetzt fehlen höchstens die letzten 5 Minuten.
+
 ## 0.2.2 – 31.12.2026
 
 - Karte und Dashboard zeigen immer den letzten Wert, auch wenn der Sensor lange nichts Neues gemeldet hat. Bisher stand nach 24 Stunden nur noch ein Strich da, bei „Draußen“ schon nach 12 Stunden.

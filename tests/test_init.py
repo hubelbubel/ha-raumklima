@@ -64,6 +64,19 @@ async def test_meldung_erst_nach_wartezeit_und_mit_abstand(
     assert len(gesendet) == 2
 
 
+async def test_laufend_gespeichert_nicht_erst_beim_beenden(
+    hass: HomeAssistant, loaded: MockConfigEntry, freezer: Any, gesendet: list[Any], hass_storage: dict[str, Any]
+) -> None:
+    """Nach einem Stromausfall fehlen höchstens die letzten Minuten."""
+    key = f"raumklima.{loaded.entry_id}"
+    for _ in range(2):  # auch nach dem ersten Mal wieder
+        hass_storage.pop(key, None)
+        await weiter(hass, freezer, 7)
+        assert key in hass_storage
+    await weiter(hass, freezer, 6)
+    assert hass_storage[key]["data"]["raeume"]["id_bad"]["gemeldet"]
+
+
 async def test_ruhezeit(
     hass: HomeAssistant, loaded: MockConfigEntry, freezer: Any, gesendet: list[Any]
 ) -> None:

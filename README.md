@@ -156,4 +156,4 @@ Geschwärzt sind IP- und MAC-Adressen, Zugangsdaten, E-Mail-Adressen und Standor
 
 ## Stand
 
-Version 0.2.2. Bewertet wird jede Minute. Das Dashboard folgt dem gemeinsamen Design „Anthrazit & Gold“ der Integrationen: dunkel als Normalfall, hell, wenn Home Assistant hell eingestellt ist.
+Version 0.2.3. Bewertet wird jede Minute. Das Dashboard folgt dem gemeinsamen Design „Anthrazit & Gold“ der Integrationen: dunkel als Normalfall, hell, wenn Home Assistant hell eingestellt ist.

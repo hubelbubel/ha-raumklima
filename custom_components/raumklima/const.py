@@ -8,7 +8,7 @@ from typing import Final
 from .klima import MAX_ALTER
 
 DOMAIN: Final = "raumklima"
-VERSION: Final = "0.2.2"
+VERSION: Final = "0.2.3"
 SCAN_INTERVAL: Final = timedelta(minutes=1)
 
 SUBENTRY_RAUM: Final = "raum"
